@@ -139,6 +139,23 @@ engine := stdx.New(
 engine.Use(logger.Log(lg), logger.RecoveryLog(lg, true))
 ```
 
+## sphere after v0.0.7 (unreleased)
+
+These changes are on `master` and not in a tag yet; templates still depend on v0.0.7. The authoritative list is the Unreleased section of `sphere/CHANGELOG.md`.
+
+| Change | What to do |
+| --- | --- |
+| `qiniu` makes every SDK call (region query, upload, management, download) over https instead of the SDK's plaintext default. | If your hosts are reachable only over http, set an explicit `http://` UC host with the SDK's `SetUcHosts`. |
+| `reverseproxy.WithSaveTimeout` is an idle timeout: it restarts whenever body bytes reach the cache, and on expiry it also closes the cache body queue so a save blocked in a driver that ignores its context (local storage) is released. | Nothing; a slow but steady download is now cached instead of cut off. |
+| `jwtauth.ParseToken` keeps `int64`/`uint64` IDs above 2^53 exact for pointer claims such as `*RBACClaims[int64]`, and rejects a payload with bytes after the JSON object for both pointer and value claims. | Nothing for value claims. Tokens with a trailing-garbage payload were never valid for value claims. |
+| `scheduler/asynq` `Stop` returns the error of a panicking teardown step instead of reporting a clean drain, and stops the server's processor before cron shutdown. | Treat a non-nil `Stop` error as "not drained": do not close the shared Redis client. See [Infrastructure](infrastructure). |
+| `httpz.WithSSE`: a `send` made after the producer function returned blocks until teardown and returns the cancellation cause; a failure before the first frame is written cancels the producer. | Do not call `send` from goroutines that outlive the producer function. |
+| `logbuffer` stores error attrs, including preset ones, as their message; `log.*Context` helpers add attrs from `ContextWithAttrs`. | Nothing; JSON entries show error text instead of `{}`. |
+| `logger.Log` records the status `httpz.ErrorStatus` resolves, so the engine must install `httpz.AbortWithJsonError` (templates already do). | Install it via `stdx.WithErrorHandler`. |
+| `httpz.ParseError` maps `context.DeadlineExceeded` to 504. | Custom parsers must fall back to `httpz.ParseError`. |
+
+New and opt-in: `stack.Apply` (engine-level Tracing, Metrics, RequestID, access Log, Recovery in a fixed order), `ops.NewServer` (`/healthz` and optional pprof on a separate listener) and the OpenTelemetry `telemetry` middleware.
+
 ## sphere v0.0.7
 
 `sphere` v0.0.7 was released on 2026-10-08 with `httpx` v0.0.6. Most of its breaking changes compile cleanly and only change runtime behaviour. The authoritative list is the v0.0.7 section of `sphere/CHANGELOG.md`.

@@ -52,6 +52,9 @@ are skipped with a warning, or fail generation when `fail_on_warn` is enabled.
 
 Call `send` once for each reply. Stop promptly when `send` fails or the request
 context is canceled; both normally mean the client can no longer receive data.
+Do not let goroutines call `send` after the producer returned: such a `send`
+blocks until the stream is torn down and then returns the cancellation cause,
+so it never delivers a frame.
 
 ```go
 func (s *Service) Chat(
