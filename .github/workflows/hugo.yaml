@@ -26,7 +26,6 @@ jobs:
       DART_SASS_VERSION: 1.91.0
       GO_VERSION: 1.26.8
       HUGO_VERSION: 0.149.0
-      NODE_VERSION: 22.18.0
       TZ: Europe/Oslo
     steps:
       - name: Checkout
@@ -39,10 +38,6 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: false
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
       # Pages configuration (and its token permissions) only exists for
       # deployments; on a pull request the site is built with a relative
       # baseURL just to prove it compiles.
@@ -75,11 +70,7 @@ jobs:
           echo "Dart Sass: $(sass --version)"
           echo "Go: $(go version)"
           echo "Hugo: $(hugo version)"
-          echo "Node.js: $(node --version)"
           echo "protoc: $(protoc --version)"
-      - name: Install Node.js dependencies
-        run: |
-          [[ -f package-lock.json || -f npm-shrinkwrap.json ]] && npm ci || true
       - name: Configure Git
         run: |
           git config core.quotepath false
@@ -88,9 +79,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/hugo_cache
-          key: hugo-${{ github.run_id }}
-          restore-keys:
-            hugo-
+          key: ${{ runner.os }}-hugo-${{ hashFiles('go.sum', 'hugo.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-hugo-
       - name: Test docs
         run: make test
       - name: Build the site
@@ -102,6 +93,7 @@ jobs:
             --cacheDir "${{ runner.temp }}/hugo_cache"
       - name: Cache save
         id: cache-save
+        if: steps.cache-restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/hugo_cache
