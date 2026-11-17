@@ -191,7 +191,7 @@ When used with Sphere's HTTP server utilities, these errors are automatically co
 }
 ```
 
-`ErrorResponse.Error` (`err.Error()`) is added only when `httpz.SetDebugMode(true)`. Unclassified errors (plain `fmt.Errorf`, driver errors) report `code: 0` and a generic HTTP status message. See [Error Handling](../guides/error-handling) and [HTTP Runtime](../guides/http-runtime).
+`ErrorResponse.Error` (`err.Error()`) is added only when `httpz.SetDebugMode(true)`. Unclassified errors (plain `fmt.Errorf`, driver errors) report `code: 0` and a generic HTTP status message. See [Error Handling](/docs/guides/error-handling) and [HTTP Runtime](/docs/guides/http-runtime).
 
 ## Best Practices
 

@@ -1,5 +1,5 @@
 ---
-title: Upgrading to v0.0.5 / v0.0.6
+title: Upgrading
 weight: 45
 ---
 
@@ -125,7 +125,7 @@ The consequence for custom parsers: a message returned by `httpz.SetDefaultError
 - `ratelimiter.NewRateLimiter` re-reads the cache inside the singleflight, so a request can no longer mint a second limiter (and a fresh full burst) after a concurrent flight's write.
 - On `stdx`, `ClientIP` uses the direct peer address and ignores `X-Forwarded-For` / `X-Real-IP` unless `stdx.WithTrustedProxies` is set. Moving from gin/echo/hertz (which trust every peer by default) to `stdx` therefore tightens rate limiting; behind a real proxy without trusted proxies configured, every request shares one bucket.
 
-New in v0.0.6, not migration work: eager-commit SSE streams (`httpz.WithSSEEagerCommit`), `log/logbuffer`, `server/middleware/logger`, and `task.NewFunc`. See [Logging](logging), [Infrastructure](infrastructure), and [Server Streaming](server-streaming).
+New in v0.0.6, not migration work: eager-commit SSE streams (`httpz.WithSSEEagerCommit`), `log/logbuffer`, `server/middleware/logger`, and `task.NewFunc`. See [Logging](/docs/guides/logging), [Infrastructure](/docs/guides/infrastructure), and [Server Streaming](/docs/guides/server-streaming).
 
 ## Templates and stdx
 
@@ -139,23 +139,6 @@ engine := stdx.New(
 engine.Use(logger.Log(lg), logger.RecoveryLog(lg, true))
 ```
 
-## sphere after v0.0.7 (unreleased)
-
-These changes are on `master` and not in a tag yet; templates still depend on v0.0.7. The authoritative list is the Unreleased section of `sphere/CHANGELOG.md`.
-
-| Change | What to do |
-| --- | --- |
-| `qiniu` makes every SDK call (region query, upload, management, download) over https instead of the SDK's plaintext default. | If your hosts are reachable only over http, set an explicit `http://` UC host with the SDK's `SetUcHosts`. |
-| `reverseproxy.WithSaveTimeout` is an idle timeout: it restarts whenever body bytes reach the cache, and on expiry it also closes the cache body queue so a save blocked in a driver that ignores its context (local storage) is released. | Nothing; a slow but steady download is now cached instead of cut off. |
-| `jwtauth.ParseToken` keeps `int64`/`uint64` IDs above 2^53 exact for pointer claims such as `*RBACClaims[int64]`, and rejects a payload with bytes after the JSON object for both pointer and value claims. | Nothing for value claims. Tokens with a trailing-garbage payload were never valid for value claims. |
-| `scheduler/asynq` `Stop` returns the error of a panicking teardown step instead of reporting a clean drain, and stops the server's processor before cron shutdown. | Treat a non-nil `Stop` error as "not drained": do not close the shared Redis client. See [Infrastructure](infrastructure). |
-| `httpz.WithSSE`: a `send` made after the producer function returned blocks until teardown and returns the cancellation cause; a failure before the first frame is written cancels the producer. | Do not call `send` from goroutines that outlive the producer function. |
-| `logbuffer` stores error attrs, including preset ones, as their message; `log.*Context` helpers add attrs from `ContextWithAttrs`. | Nothing; JSON entries show error text instead of `{}`. |
-| `logger.Log` records the status `httpz.ErrorStatus` resolves, so the engine must install `httpz.AbortWithJsonError` (templates already do). | Install it via `stdx.WithErrorHandler`. |
-| `httpz.ParseError` maps `context.DeadlineExceeded` to 504. | Custom parsers must fall back to `httpz.ParseError`. |
-
-New and opt-in: `stack.Apply` (engine-level Tracing, Metrics, RequestID, access Log, Recovery in a fixed order), `ops.NewServer` (`/healthz` and optional pprof on a separate listener) and the OpenTelemetry `telemetry` middleware.
-
 ## sphere v0.0.7
 
 `sphere` v0.0.7 was released on 2026-10-08 with `httpx` v0.0.6. Most of its breaking changes compile cleanly and only change runtime behaviour. The authoritative list is the v0.0.7 section of `sphere/CHANGELOG.md`.
@@ -164,16 +147,16 @@ New and opt-in: `stack.Apply` (engine-level Tracing, Metrics, RequestID, access 
 | --- | --- |
 | Importing `core/boot` no longer sets `time.Local` / `TZ` to `Asia/Shanghai`; without a call the process runs in the host zone (UTC in most images), which shifts log timestamps and cron/asynq schedules with an empty `Timezone`. | Call `boot.InitTimezone(boot.DefaultTimezone)` first thing in `main`. |
 | `idgenerator` no longer reads `WORKER_ID` in package init; the first `NextId` does, and a malformed value panics there instead of at startup. | Call `idgenerator.InitFromEnv()` (or `idgenerator.Init(workerID)`) in `main` and fail on its error. |
-| `boot.WithLoggerInit` is removed. | `boot.WithLoggerBackend(zapx.NewBackend(conf.Log, ...))` — see [Logging](logging). |
-| `storageerr.ErrNotFound`, `ErrDestExists`, `ErrFileNameInvalid` no longer carry an HTTP status. The default parser `httpz.ParseError` maps them to 404/400, but a custom parser that falls back to `httpx.ParseError` renders them as 500. | Fall back to `httpz.ParseError` — see [Custom Error Parser](http-runtime#custom-error-parser). |
+| `boot.WithLoggerInit` is removed. | `boot.WithLoggerBackend(zapx.NewBackend(conf.Log, ...))` — see [Logging](/docs/guides/logging). |
+| `storageerr.ErrNotFound`, `ErrDestExists`, `ErrFileNameInvalid` no longer carry an HTTP status. The default parser `httpz.ParseError` maps them to 404/400, but a custom parser that falls back to `httpx.ParseError` renders them as 500. | Fall back to `httpz.ParseError` — see [Custom Error Parser](/docs/guides/http-runtime#custom-error-parser). |
 | `jwtauth.ParseToken` rejects tokens without `exp` (`jwt.ErrTokenRequiredClaimMissing`). | Set `ExpiresAt` on custom claims; `NewRBACClaims` already does. |
 | `fileserver` stores upload tokens under a `sphere-upload-token:` prefix, so tokens issued before the upgrade stop working; `WithCreateFileKey` now takes `func(ctx context.Context) (string, error)` and only generates the token. | Re-issue pending upload tokens; return just the token from a custom `WithCreateFileKey`. |
 
 The protoc plugins released in this batch (`protoc-gen-sphere` v0.0.6, `protoc-gen-sphere-binding` v0.0.6, `protoc-gen-sphere-errors` v0.0.4) also change generated output:
 
-- `protoc-gen-sphere` now fails generation instead of emitting code that silently drops values: a request message whose JSON body contains a real `oneof`, a `Timestamp`/`Duration`/wrapper used as a query/uri/header parameter, a FORM field on a method without a body, and nested or missing `body`/`response_body` paths. Validation errors are rendered as 400 instead of 500, and a `body: "*"` request whose message has no JSON fields no longer binds a body. See [protoc-gen-sphere](../components/protoc-gen-sphere).
-- `protoc-gen-sphere-errors` defaults `new_errors_func` to `github.com/go-sphere/errors/sphere/errors;NewError`, so generated errors no longer import `httpx` and the project needs `errors` v0.0.3 or newer. Set `new_errors_func=github.com/go-sphere/httpx;NewError` to keep the old constructor. See [protoc-gen-sphere-errors](../components/protoc-gen-sphere-errors).
-- `protoc-gen-sphere-binding` no longer applies a message's `default_location` to its oneof members; they stay in the JSON body unless the oneof sets `default_oneof_location`. It also no longer treats the well-known types as bindable scalars for query/uri/header. See [protoc-gen-sphere-binding](../components/protoc-gen-sphere-binding#oneof-support).
+- `protoc-gen-sphere` now fails generation instead of emitting code that silently drops values: a real `oneof` anywhere in an HTTP request message (directly or in a nested message — use proto3 `optional` fields instead), any message type (including `Timestamp`, `Duration`, and `wrapperspb.*Value`) used as a `QUERY`/`URI`/`HEADER` parameter, a `FORM` field on a method without a body (`GET`, `HEAD`, `DELETE`, `OPTIONS`), and nested or missing `body`/`response_body` paths. Validation errors are rendered as 400 instead of 500, and a `body: "*"` request whose message has no JSON fields no longer binds a body. See [protoc-gen-sphere](/docs/components/protoc-gen-sphere).
+- `protoc-gen-sphere-errors` defaults `new_errors_func` to `github.com/go-sphere/errors/sphere/errors;NewError`, so generated errors no longer import `httpx` and the project needs `errors` v0.0.3 or newer. Set `new_errors_func=github.com/go-sphere/httpx;NewError` to keep the old constructor. See [protoc-gen-sphere-errors](/docs/components/protoc-gen-sphere-errors).
+- `protoc-gen-sphere-binding` no longer applies a message's `default_location` to its oneof members; they stay in the JSON body unless the oneof sets `default_oneof_location`. It also rejects all message types (including `Timestamp`, `Duration`, and `wrapperspb.*Value`) on `QUERY`/`URI`/`HEADER`. See [protoc-gen-sphere-binding](/docs/components/protoc-gen-sphere-binding#oneof-support).
 
 ## httpx v0.0.6
 
@@ -190,8 +173,29 @@ The protoc plugins released in this batch (`protoc-gen-sphere` v0.0.6, `protoc-g
 
 New in v0.0.6: `WithMaxBodySize(n)` on all five adapters, `httpx.ResponseHeaderEditor` / `httpx.AsResponseHeaderEditor`, and `httpx.CheckServeFile` / `httpx.ServeFile`.
 
+## sphere after v0.0.7 (unreleased)
+
+These changes are on `master` and not in a tag yet; templates still depend on v0.0.7. The authoritative list is the Unreleased section of `sphere/CHANGELOG.md`.
+
+| Change | What to do |
+| --- | --- |
+| `logbuffer`: `Entry.Attrs` snapshots non-scalar, non-time, non-error values as `json.RawMessage` (or text when unencodable) instead of holding live caller maps/slices/structs. | Update code that type-asserted maps, slices, or structs in `Entry.Attrs` to decode the raw JSON. |
+| `urlhandler.NewHandler` requires an absolute `http` or `https` base with a host (`qiniu` with empty/relative `PublicBase` and `fileserver` with relative `GetBase` fail at construction). | Configure an absolute `http://` or `https://` base URL. |
+| `s3.GenerateUploadAuth` signs a `Content-Type` derived from the file extension into the presigned PUT and returns it in `UploadAuthorization.Headers` (`application/octet-stream` for active content or unknown extensions). | Send the headers returned in `UploadAuthorization.Headers` with the PUT request or S3 returns 403. |
+| Removed unused exported identifiers: `cache.IsZero`, `log.Field`, `cache/redis.ErrorType`, `mq/memory.ErrNoMessage`, and `captcha.VerificationStorage`. | Replace `log.Field` with `log.Attr` (or `slog.Attr`) and remove any references to the other removed symbols. |
+| `qiniu` makes every SDK call (region query, upload, management, download) over https instead of the SDK's plaintext default. | If your hosts are reachable only over http, set an explicit `http://` UC host with the SDK's `SetUcHosts`. |
+| `reverseproxy.WithSaveTimeout` is an idle timeout: it restarts whenever body bytes reach the cache, and on expiry it also closes the cache body queue so a save blocked in a driver that ignores its context (local storage) is released. | Nothing; a slow but steady download is now cached instead of cut off. |
+| `jwtauth.ParseToken` keeps `int64`/`uint64` IDs above 2^53 exact for pointer claims such as `*RBACClaims[int64]`, and rejects a payload with bytes after the JSON object for both pointer and value claims. | Nothing for value claims. Tokens with a trailing-garbage payload were never valid for value claims. |
+| `scheduler/asynq` `Stop` returns the error of a panicking teardown step instead of reporting a clean drain, and stops the server's processor before cron shutdown. | Treat a non-nil `Stop` error as "not drained": do not close the shared Redis client. See [Infrastructure](/docs/guides/infrastructure). |
+| `httpz.WithSSE`: a `send` made after the producer function returned blocks until teardown and returns the cancellation cause; a failure before the first frame is written cancels the producer. | Do not call `send` from goroutines that outlive the producer function. |
+| `logbuffer` stores error attrs, including preset ones, as their message; `log.*Context` helpers add attrs from `ContextWithAttrs`. | Nothing; JSON entries show error text instead of `{}`. |
+| `logger.Log` records the status `httpz.ErrorStatus` resolves, so the engine must install `httpz.AbortWithJsonError` (templates already do). | Install it via `stdx.WithErrorHandler`. |
+| `httpz.ParseError` maps `context.DeadlineExceeded` to 504. | Custom parsers must fall back to `httpz.ParseError`. |
+
+New and opt-in: `stack.Apply` (engine-level Tracing, Metrics, RequestID, access Log, Recovery in a fixed order), `ops.NewServer` (`/healthz` and optional pprof on a separate listener) and the OpenTelemetry `telemetry` middleware.
+
 ## Related
 
-- [HTTP Runtime](http-runtime) — the current middleware and adapter contracts
-- [Customizing the Stack](customizing-stack)
-- [Infrastructure](infrastructure) — TTL, lifecycle, and `ClientIP` behavior
+- [HTTP Runtime](/docs/guides/http-runtime) — the current middleware, `ClientIP`, and adapter contracts
+- [Customizing the Stack](/docs/guides/customizing-stack)
+- [Infrastructure](/docs/guides/infrastructure) — TTL, storage, and task lifecycle behavior

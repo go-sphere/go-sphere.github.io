@@ -87,8 +87,8 @@ Different HTTP methods have different default binding behaviors:
 
 #### GET, HEAD, DELETE, and OPTIONS Requests
 - Path parameters must be top-level fields marked with `BINDING_LOCATION_URI`. Nested templates such as `{user.id}` are not supported.
-- Remaining fields must be marked `BINDING_LOCATION_QUERY`, `BINDING_LOCATION_HEADER`, or `BINDING_LOCATION_FORM` (or the message `default_location`). Unmarked fields fail generation.
-- No request body is expected. JSON-bound fields on these methods fail generation.
+- Remaining fields must be marked `BINDING_LOCATION_QUERY` or `BINDING_LOCATION_HEADER` (or inherit one via the message `default_location`). Unmarked fields fail generation.
+- No request body is expected. `BINDING_LOCATION_JSON` and `BINDING_LOCATION_FORM` fields fail generation on these methods (`BINDING_LOCATION_FORM` is only valid on `POST`, `PUT`, and `PATCH`).
 - If `google.api.http` still declares `body`, `protoc-gen-sphere` warns (or fails with `fail_on_warn`) and generates the handler **without** `BindJSON`
 
 #### POST, PUT, and PATCH Requests
@@ -234,7 +234,7 @@ Watch(context.Context, *WatchRequest, func(*WatchResponse) error) error
 Request fields use the same URI, query, header, form, and JSON binding rules as
 unary methods. Each `send` becomes one SSE JSON event. The default runtime ends
 a successful stream with a `done` event and a committed failure with an `error`
-event. See [Server Streaming](server-streaming) for implementation, wire format,
+event. See [Server Streaming](/docs/guides/server-streaming) for implementation, wire format,
 resume, and operational guidance.
 
 Only server-streaming is supported by the HTTP generator. Client-streaming and
@@ -257,7 +257,7 @@ stream: the generator warns and sends each whole reply message.
 
 4. **Avoid overly broad wildcards** in paths to prevent ambiguous routing
 5. **Prefer explicit body field** (`body: "fieldName"`) when payloads are nested
-6. **Prefer not to use `oneof`** in HTTP-exposed request/response messages. Tags land on wrapper structs (`Message_Field`); generated handlers bind the parent request, so QUERY/URI/HEADER oneof members are not filled by `BindQuery`/`BindURI`/`BindHeader`. JSON codecs also handle oneof awkwardly on the wire.
+6. **Do not use `oneof` in HTTP request messages** (directly or in nested messages): a real `oneof` anywhere in an HTTP request message fails `protoc-gen-sphere` generation because `encoding/json` ignores interface-typed oneof fields and query/URI/header/form binders skip oneof members. Use proto3 `optional` fields instead (and avoid `oneof` in HTTP response messages too, as `encoding/json` handles it awkwardly on the wire).
 7. **Use only server response streams for SSE**. Model uploads and bidirectional conversations as unary HTTP operations, WebSockets, or a separate transport.
 8. **Treat stream termination as part of the contract**. Clients should understand `done`, `error`, and an interrupted connection without either terminal event.
 

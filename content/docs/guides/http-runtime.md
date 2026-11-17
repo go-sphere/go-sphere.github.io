@@ -16,7 +16,7 @@ Generated HTTP code talks to [`httpx`](https://github.com/go-sphere/httpx), not 
 
 `protoc-gen-sphere` defaults are `httpx.Router` / `httpx.Context` /
 `httpx.Handler`, with `httpz.WithJson` for unary methods and `httpz.WithSSE`
-for server-streaming methods. See [protoc-gen-sphere](../components/protoc-gen-sphere).
+for server-streaming methods. See [protoc-gen-sphere](/docs/components/protoc-gen-sphere).
 
 ## Success Envelope
 
@@ -108,30 +108,51 @@ implementation works through Fiber's deferred stream writer. In-process
 `httpx.TestRequester` calls buffer the final stream body, so use a real network
 connection to test incremental delivery and disconnect behavior.
 
-See [Server Streaming](server-streaming) for the proto contract, service
+See [Server Streaming](/docs/guides/server-streaming) for the proto contract, service
 implementation pattern, client behavior, and deployment considerations.
 
 ## Template Wiring
 
-Official templates construct a `net/http` server and hand it to the `stdx`
-adapter:
+Official templates construct a `net/http` server and `stdx` engine from `httpsrv.Options` (`internal/pkg/httpsrv`):
 
 ```go
-s := &http.Server{Addr: addr, ReadHeaderTimeout: readHeaderTimeout}
-engine := stdx.New(
-    stdx.WithServer(s),
+httpServer := &http.Server{
+    Addr:              addr,
+    ReadHeaderTimeout: readHeaderTimeout, // 10s
+    ReadTimeout:       opts.readTimeout(),
+    IdleTimeout:       opts.idleTimeout(),
+}
+engineOpts := []stdx.Option{
+    stdx.WithServer(httpServer),
     stdx.WithErrorHandler(httpz.AbortWithJsonError),
-)
-return engine // httpx.Engine
+    stdx.WithMaxBodySize(opts.maxBodyBytes()),
+}
+if len(opts.TrustedProxies) > 0 {
+    engineOpts = append(engineOpts, stdx.WithTrustedProxies(opts.TrustedProxies...))
+}
+engine := stdx.New(engineOpts...)
 ```
 
-`stdx.WithAddr(addr)` does the same when a bare listen address is enough and
-you do not need to configure the server. Replace `stdx` with `ginx`, `fiberx`,
-`echox`, or `hertzx` without changing generated service interfaces. Keep:
+`httpsrv.Options` exposes four optional JSON/YAML fields (`0` selects the default; a negative value disables the limit):
+
+- `read_timeout_seconds` — whole-request read timeout (default `30s`; responses and SSE streams are not bounded by it)
+- `idle_timeout_seconds` — keep-alive idle timeout (default `120s`)
+- `max_body_bytes` — engine-wide request body cap (default `4 MiB`)
+- `trusted_proxies` — proxy IPs or CIDRs whose `X-Forwarded-For` header `ClientIP` trusts (default empty)
+
+File-upload servers call `opts.WithUploadDefaults()`, which raises zero defaults to `5m` (`read_timeout_seconds`) and `64 MiB` (`max_body_bytes`).
+
+`stdx.WithAddr(addr)` is enough when you do not need custom timeouts or server settings. Replace `stdx` with `ginx`, `fiberx`, `echox`, or `hertzx` without changing generated service interfaces. Keep:
 
 - generated `Register*HTTPServer(route httpx.Router, srv ...)`
 - binding tags from `sphere.binding`
 - `httpz` envelopes, unless you override the generator flags
+
+## Limits, Timeouts, and Trusted Proxies
+
+- **Engine body cap (`WithMaxBodySize`)**: Available on all five `httpx` adapters (`stdx`, `ginx`, `fiberx`, `echox`, `hertzx`), limiting request bodies on every route to `n` bytes (`n <= 0` disables). Requests declaring a larger `Content-Length` fail before route middleware runs, and streaming bodies passing `n` fail on read with `*http.MaxBytesError`. `httpx.ParseError`, `httpz.ParseError`, and `WrapBindError` classify `*http.MaxBytesError` as HTTP `413`.
+- **Trusted proxies (`WithTrustedProxies`)**: Configures trusted proxy IPs or CIDRs for `ctx.ClientIP()` across all five adapters. `stdx` and `fiberx` ignore forwarding headers by default until `WithTrustedProxies` is set; `ginx`, `echox`, and `hertzx` trust every peer by default unless `WithTrustedProxies` is called (passing no entries disables forwarding headers). Invalid entries panic at construction time, so templates validate `trusted_proxies` via `Options.Validate()` during config load.
+- **File upload cap (`fileserver.WithMaxUploadSize`)**: Caps `PUT` upload bodies on `fileserver.RegisterFileUploader`. A declared `Content-Length` above `n` responds `413` before spending the one-time upload token; a streaming/chunked body exceeding `n` deletes any partial object and responds `413` with the token spent. Uploads are unbounded by default (`n <= 0`).
 
 ## Middleware
 
@@ -163,7 +184,7 @@ Official templates register the shared logger layers at engine scope (`internal/
 engine.Use(logger.Log(lg), logger.RecoveryLog(lg, true))
 ```
 
-`sphere/server/middleware` ships the same shape for auth, CORS, online tracking, rate limiting, selector, and logger. See [Logging](logging) for the logger layer's composition rules and [Upgrading to v0.0.5 / v0.0.6](upgrading) if you are migrating middleware written against the old `func(httpx.Context) error` form.
+`sphere/server/middleware` ships the same shape for auth, CORS, online tracking, rate limiting, selector, and logger. See [Logging](/docs/guides/logging) for the logger layer's composition rules and [Upgrading](/docs/guides/upgrading) if you are migrating middleware written against the old `func(httpx.Context) error` form.
 
 ## Custom Error Parser
 
@@ -190,8 +211,8 @@ The parser return is `(code, status, message)`.
 
 ## Related
 
-- [API Definitions](api-definitions)
-- [Server Streaming](server-streaming)
-- [Error Handling](error-handling)
-- [Customizing the Stack](customizing-stack)
-- [Upgrading to v0.0.5 / v0.0.6](upgrading)
+- [API Definitions](/docs/guides/api-definitions)
+- [Server Streaming](/docs/guides/server-streaming)
+- [Error Handling](/docs/guides/error-handling)
+- [Customizing the Stack](/docs/guides/customizing-stack)
+- [Upgrading](/docs/guides/upgrading)

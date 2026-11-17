@@ -23,11 +23,15 @@ All Go repositories provide the dependency, formatting, test, lint, and check ta
 | `make install` | Install local development tools such as Buf, Wire, Swag, protoc plugins, and linters. |
 | `make gen/conf` | Generate example configuration (`config_gen.json`) and write `config.json` if it is missing. |
 | `make gen/db` | Generate persistence code for the template's selected ORM. |
+| `make gen/deps` | Refresh Buf dependencies (`buf dep update` and `buf dep prune`) in `buf.lock`. |
 | `make gen/proto` | Run Protobuf generation and Sphere protoc plugins. |
 | `make gen/docs` | Generate Swagger/OpenAPI documentation. |
 | `make gen/wire` | Generate dependency injection wiring. |
 | `make gen/all` | Clean and regenerate the full generated surface. |
 | `make gen/dts` | Generate TypeScript clients when the template supports it. |
+| `make codegen-check` | Compare generated `api/**` files against the tracked `codegen.sha256` baseline (layouts with `codegen.sha256`). |
+| `make codegen-baseline` | Record current generated `api/**` digests in `codegen.sha256` (layouts with `codegen.sha256`). |
+| `make codegen-verify` | Regenerate `api/**` with pinned plugin versions, run `api` tests, verify idempotency, and check `codegen.sha256` (layouts with `codegen.sha256`). |
 | `make run` | Run the application locally. |
 | `make run/race` | Run locally with the race detector. Requires cgo; not the default `run` target. |
 | `make run/swag` | Serve generated Swagger UI when available. |

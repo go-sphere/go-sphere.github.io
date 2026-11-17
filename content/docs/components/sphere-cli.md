@@ -82,6 +82,8 @@ Official layout names are `standard` (the default), `simple`, `bun`, and
 `mod`; legacy custom ZIP definitions using `uri`, `mod`, and `path` remain
 compatible but cannot record an exact synchronization baseline.
 
+> **Trust note**: Unless `--no-deps` is passed, `sphere-cli create` executes `make init` (plus `go mod tidy` and `go fmt ./...`) inside the materialized template directory. Only pass a custom `--layout` URL from a source you trust, or pass `--no-deps` and inspect the generated `Makefile` before running `make init`.
+
 **Example:**
 ```shell
 sphere-cli create --name myproject --module github.com/myorg/myproject
@@ -198,8 +200,8 @@ sphere-cli rename [--old <old-module-path>] --new <new-module-path> [--target <d
 
 ## Common Workflows
 
-- Quick project setup and generation: ../../getting-started/quickstart
-- Day-to-day development loop: ../../getting-started/workflow
+- Quick project setup and generation: [Quickstart](/docs/getting-started/quickstart)
+- Day-to-day development loop: [Development Workflow](/docs/getting-started/workflow)
 
 ## Best Practices
 

@@ -37,17 +37,23 @@ A constructor that opens a client/DB closes it; a constructor that receives one 
 
 ## Storage
 
-Drivers: `local`, `s3`, `qiniu`, `kvcache`. `fileserver` is an HTTP adapter with one-time upload tokens, not an S3 driver.
+Drivers: `local`, `s3`, `qiniu`, `kvcache`. `fileserver` is an HTTP adapter with one-time upload tokens stored under `sphere-upload-token:` in its injected `cache.ByteCache`, not an S3 driver.
 
 Every driver runs `storage.NormalizeKey` first. Persist the key `UploadFile` returns. `DeleteFile` succeeds when the object is already gone. Downloads are served as attachments by default.
+
+`server/service/file.NewLocalFileService` pairs `local` storage with an in-memory `memory.NewByteCache()`, which only works for a single replica (tokens issued by one instance are unknown to another). For multi-replica deployments, pass a shared `cache/redis` cache and shared storage (`s3` or `qiniu`) to `fileserver.NewCDNAdapter`.
 
 ## Scheduler and MQ
 
 `scheduler/cron` and `scheduler/asynq` implement `task.Task`. `Start` blocks until the run context ends and does **not** drain; `Stop` is the cleanup half. For `scheduler/asynq`, `Stop` stops the server's processor first (no new tasks are pulled), then shuts cron down, then drains the server. A panic in any of those steps is returned from `Stop` (the remaining steps still run) and leaves the scheduler unclosed, so treat the injected Redis client as still in use. If the `Stop` context expires first, the drain continues in the background: close the Redis client only after `Stop` returns nil or `Close` returns. Periodic jobs are not coordinated across processes — run one replica, or make handlers idempotent.
 
-`mq` has memory and Redis drivers for queues and pubsub. `Close` waits for in-flight handlers.
+`mq` provides `Queue` and `PubSub` (plus the combined `MessageQueue`) with `memory` and `redis` drivers. `PubSub` implements `task.Task`: `Stop(ctx)` requests shutdown and waits for in-flight subscription handlers to return (or `ctx` to expire). `MessageQueue.Close` closes the `Queue` (`redis` `Queue.Close` is a no-op) and calls `RequestStop()`, which signals stop without waiting for running handlers — use `Stop(ctx)` (or register it in `boot.NewApplication`) when you need graceful handler drain. On the Redis driver, neither `Stop` nor `Close` closes the injected Redis client.
+
+## Search
+
+`search` defines a typed `search.Searcher[T]` interface (`Index`, `Delete`, `Search`) backed by `search/meilisearch`. `Params.Filter` is passed through verbatim in Meilisearch filter syntax, and `Result.Total` is an estimate (`EstimatedTotalHits`, clamped by `pagination.maxTotalHits`, `1000` by default) — paginate until a page returns fewer hits than requested rather than relying on `Total`.
 
 ## Related
 
-- [Customizing the Stack](customizing-stack)
-- [Logging](logging)
+- [Customizing the Stack](/docs/guides/customizing-stack)
+- [Logging](/docs/guides/logging)

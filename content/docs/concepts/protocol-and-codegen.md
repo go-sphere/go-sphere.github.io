@@ -134,9 +134,9 @@ proto/
 ## Related Guides
 
 For detailed information on:
-- **Defining HTTP APIs**: See [API Definitions](../guides/api-definitions)
-- **HTTP runtime**: See [HTTP Runtime](../guides/http-runtime)
-- **Server streaming**: See [Server Streaming](../guides/server-streaming)
-- **Error handling**: See [Error Handling](../guides/error-handling)
-- **Proto packages**: See [Proto Packages & Runtime](proto-packages-and-runtime)
-- **Upgrading**: See [Upgrading to v0.0.5 / v0.0.6](../guides/upgrading)
+- **Defining HTTP APIs**: See [API Definitions](/docs/guides/api-definitions)
+- **HTTP runtime**: See [HTTP Runtime](/docs/guides/http-runtime)
+- **Server streaming**: See [Server Streaming](/docs/guides/server-streaming)
+- **Error handling**: See [Error Handling](/docs/guides/error-handling)
+- **Proto packages**: See [Proto Packages & Runtime](/docs/concepts/proto-packages-and-runtime)
+- **Upgrading**: See [Upgrading](/docs/guides/upgrading)

@@ -57,10 +57,11 @@ Notes
 - Generated handlers take and return `httpx` types. The default wrapper is `httpz.WithJson`.
 - A server-streaming method (`returns (stream Reply)`) generates an SSE handler with `httpz.WithSSE`; its service interface receives `send func(*Reply) error`.
 - Client-streaming and bidirectional methods are skipped with a warning. On a server stream, `response_body` is ignored because each event carries the whole reply message.
-- GET, HEAD, DELETE, and OPTIONS never emit `BindJSON`. If a proto still declares `body` on those methods, the plugin warns (or fails with `fail_on_warn`) and generates the handler without a body bind.
+- GET, HEAD, DELETE, and OPTIONS never emit `BindJSON` and disallow `BINDING_LOCATION_FORM`. If a proto still declares `body` on those methods, the plugin warns (or fails with `fail_on_warn`) and generates the handler without a body bind.
 - Custom verbs: a `:verb` suffix on the last path segment (e.g. `post: "/v1/reports:generate"`) stays a literal part of the route; only a segment-leading `:` is treated as a path parameter.
-- `QUERY`, `URI` and `HEADER` bind a value from a single string token, so only scalar fields (and the well-known scalar wrappers `Timestamp`, `Duration` and `wrapperspb.*Value`) may use them. A `map`, `bytes` or arbitrary `message` field with one of these locations is a generation-time error; use `JSON` (or `FORM` for `bytes`/files) instead.
+- `QUERY`, `URI`, and `HEADER` accept only proto scalar and `enum` fields (`repeated` scalar/`enum` on `QUERY`/`HEADER`). A `map`, `bytes`, or any `message` field — including `Timestamp`, `Duration`, and `wrapperspb.*Value` — fails generation unless bound to `JSON` (or `FORM` for `bytes`/files on `POST`/`PUT`/`PATCH`).
+- A real `oneof` anywhere in an HTTP request message (directly or in a nested message) fails generation; use proto3 `optional` fields instead.
 - Proto3 `optional` fields are documented as `required=false` in Swagger unless `(buf.validate.field).required = true` overrides it.
 - Pair with [`protoc-gen-sphere-binding`](https://github.com/go-sphere/protoc-gen-sphere-binding) to inject binding tags into generated structs.
 - Official templates run on `httpx/stdx`, the plain net/http adapter; Gin, Fiber, Echo, and Hertz adapters are also available. Changing `router_type` / `context_type` is how you retarget the generated code.
-- See [Server Streaming](../guides/server-streaming) for the generated contract, wire format, and lifecycle rules.
+- See [Server Streaming](/docs/guides/server-streaming) for the generated contract, wire format, and lifecycle rules.

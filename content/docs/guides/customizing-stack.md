@@ -59,4 +59,4 @@ Sphere does not own deployment orchestration. Templates can provide Docker targe
 
 If a customization keeps those contracts intact, it is aligned with Sphere's design.
 
-See [HTTP Runtime](http-runtime) for adapter wiring.
+See [HTTP Runtime](/docs/guides/http-runtime) for adapter wiring.

@@ -103,7 +103,7 @@ log.Any("data", complexObject)
 log.Group("req", log.String("id", id))
 ```
 
-Fields are `slog.Attr` values. There is also a `log.Field` alias for compatibility.
+Fields are `slog.Attr` values (`log.Attr`).
 
 ## Logger Instances
 
@@ -200,4 +200,4 @@ log.InitWithBackends(zapx.NewBackend(conf.Log), logs)
 
 ## Related
 
-- [HTTP Runtime](http-runtime) — how `httpz` logs panics without leaking them to clients
+- [HTTP Runtime](/docs/guides/http-runtime) — how `httpz` logs panics without leaking them to clients

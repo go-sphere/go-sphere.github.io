@@ -156,6 +156,6 @@ Browser `EventSource` only opens GET requests. For POST streams, use streaming
 
 ## Related
 
-- [API Definitions](api-definitions)
-- [HTTP Runtime](http-runtime)
-- [protoc-gen-sphere](../components/protoc-gen-sphere)
+- [API Definitions](/docs/guides/api-definitions)
+- [HTTP Runtime](/docs/guides/http-runtime)
+- [protoc-gen-sphere](/docs/components/protoc-gen-sphere)

@@ -29,7 +29,7 @@ message GetUserRequest {
 }
 ```
 
-See [API Definitions Guide](../guides/api-definitions) for detailed examples.
+See [API Definitions Guide](/docs/guides/api-definitions) for detailed examples.
 
 ### sphere/errors
 
@@ -55,7 +55,7 @@ enum UserError {
 }
 ```
 
-See [Error Handling Guide](../guides/error-handling) for implementation details.
+See [Error Handling Guide](/docs/guides/error-handling) for implementation details.
 
 ### sphere/options
 
@@ -104,7 +104,7 @@ Official templates use the `stdx` adapter over plain `net/http` as the default e
 For `returns (stream Reply)` methods, the generated handler instead prepares an
 `httpz.SSEStream[*Reply]`, then calls the service with a `send` callback. Binding
 errors remain ordinary JSON errors; once the SSE response is committed, later
-failures are terminal `error` events. See [Server Streaming](../guides/server-streaming).
+failures are terminal `error` events. See [Server Streaming](/docs/guides/server-streaming).
 
 ### Example Handler
 
@@ -135,4 +135,4 @@ func _UserService_GetUser0_HTTP_Handler(srv UserServiceHTTPServer) httpx.Handler
 - **Error Parser**: `httpz.SetDefaultErrorParser` to merge validation or domain-specific errors
 - **Debug leaks**: `httpz.SetDebugMode(true)` includes `err.Error()` in `ErrorResponse.Error`; production leaves it empty
 
-See [HTTP Runtime](../guides/http-runtime) for envelopes, debug mode, and adapter wiring.
+See [HTTP Runtime](/docs/guides/http-runtime) for envelopes, debug mode, and adapter wiring.

@@ -37,7 +37,7 @@ deps:
 The behavior of `protoc-gen-route` can be customized with the following parameters:
 
 - **`version`**: Print the current plugin version and exit. (Default: `false`)
-- **`options_key`**: The key for the option extension in your proto file that contains routing information. Only methods carrying an option entry with this key are generated; a file whose services have no matching entry produces no output. (Default: `route`)
+- **`options_key`**: The key for the option extension in your proto file that contains routing information. Only unary methods carrying an option entry with this key are generated (client-streaming, server-streaming, and bidirectional RPCs are skipped); a file whose services have no matching entry produces no output. (Default: `route`)
 - **`template_file`**: Path to a custom Go template file. If not provided, the default internal template is used.
 - **`request_model`**: (Required) The fully qualified Go type for the request model, in `import/path;Ident` form (e.g., `github.com/gin-gonic/gin;Context`).
 - **`response_model`**: (Required) The fully qualified Go type for the response model, in `import/path;Ident` form (e.g., `net/http;ResponseWriter`).
@@ -156,6 +156,8 @@ var ExtraBotDataMenuServiceProcessMenu = telegram.NewMethodExtraData(map[string]
 
 ### Helper Functions
 
+`GetExtra<Key>DataBy<Service>Operation` looks up the extra data for an operation constant (when `extra_data_model` is configured), and `GetAll<Key><Service>Operations()` returns all generated operation constants for the service in declaration order:
+
 ```go
 func GetExtraBotDataByMenuServiceOperation(operation string) *telegram.MethodExtraData {
     switch operation {
@@ -165,6 +167,13 @@ func GetExtraBotDataByMenuServiceOperation(operation string) *telegram.MethodExt
         return ExtraBotDataMenuServiceProcessMenu
     default:
         return nil
+    }
+}
+
+func GetAllBotMenuServiceOperations() []string {
+    return []string{
+        OperationBotMenuServiceUpdateCount,
+        OperationBotMenuServiceProcessMenu,
     }
 }
 ```
@@ -182,50 +191,31 @@ type MenuServiceBotServer interface {
 
 ```go
 type MenuServiceBotCodec interface {
-    DecodeUpdateCountRequest(*telegram.Update) (*UpdateCountRequest, error)
-    EncodeUpdateCountResponse(*UpdateCountResponse) (*telegram.Message, error)
-    DecodeProcessMenuRequest(*telegram.Update) (*ProcessMenuRequest, error)
-    EncodeProcessMenuResponse(*ProcessMenuResponse) (*telegram.Message, error)
+    DecodeUpdateCountRequest(ctx context.Context, request *telegram.Update) (*UpdateCountRequest, error)
+    EncodeUpdateCountResponse(ctx context.Context, response *UpdateCountResponse) (*telegram.Message, error)
+    DecodeProcessMenuRequest(ctx context.Context, request *telegram.Update) (*ProcessMenuRequest, error)
+    EncodeProcessMenuResponse(ctx context.Context, response *ProcessMenuResponse) (*telegram.Message, error)
 }
 ```
 
 ### Registration Function
 
+`Register<Service><Key>Server` takes three arguments: the server implementation, the codec, and a `render` callback `(ctx context.Context, request *<RequestModel>, msg *<ResponseModel>) error`:
+
 ```go
-func RegisterMenuServiceBotServer(server MenuServiceBotServer, codec MenuServiceBotCodec) map[string]telegram.Handler {
-    handlers := make(map[string]telegram.Handler)
-    
-    handlers[OperationBotMenuServiceUpdateCount] = func(ctx context.Context, update *telegram.Update) (*telegram.Message, error) {
-        req, err := codec.DecodeUpdateCountRequest(update)
-        if err != nil {
-            return nil, err
-        }
-        
-        resp, err := server.UpdateCount(ctx, req)
-        if err != nil {
-            return nil, err
-        }
-        
-        return codec.EncodeUpdateCountResponse(resp)
-    }
-    
-    handlers[OperationBotMenuServiceProcessMenu] = func(ctx context.Context, update *telegram.Update) (*telegram.Message, error) {
-        req, err := codec.DecodeProcessMenuRequest(update)
-        if err != nil {
-            return nil, err
-        }
-        
-        resp, err := server.ProcessMenu(ctx, req)
-        if err != nil {
-            return nil, err
-        }
-        
-        return codec.EncodeProcessMenuResponse(resp)
-    }
-    
+func RegisterMenuServiceBotServer(
+    srv MenuServiceBotServer,
+    codec MenuServiceBotCodec,
+    render func(ctx context.Context, request *telegram.Update, msg *telegram.Message) error,
+) map[string]func(ctx context.Context, request *telegram.Update) error {
+    handlers := make(map[string]func(ctx context.Context, request *telegram.Update) error)
+    handlers[OperationBotMenuServiceUpdateCount] = _MenuService_UpdateCount0_Bot_Handler(srv, codec, render)
+    handlers[OperationBotMenuServiceProcessMenu] = _MenuService_ProcessMenu0_Bot_Handler(srv, codec, render)
     return handlers
 }
 ```
+
+Each per-method handler decodes `request` via `codec.Decode<Method>Request(ctx, request)`, invokes `srv.<Method>(ctx, req)`, encodes the reply via `codec.Encode<Method>Response(ctx, resp)`, and passes the encoded message to `render(ctx, request, msg)`.
 
 ## Common Use Cases
 
@@ -255,14 +245,17 @@ service BotService {
 
 ### Event Routing
 
-You can also use it for general event routing:
+You can also use it for general event routing using `extra` entries:
 
 ```protobuf
 service EventService {
   rpc HandleUserCreated(UserCreatedRequest) returns (UserCreatedResponse) {
     option (sphere.options.options) = {
-      key: "event_type"
-      text: "user.created"
+      key: "event"
+      extra: {
+        key: "topic"
+        value: "user.created"
+      }
     };
   }
 }
@@ -277,8 +270,9 @@ package main
 
 import (
     "context"
+    "fmt"
     "log"
-    
+
     botv1 "myproject/api/bot/v1"
     "github.com/go-sphere/telegram-bot/telegram"
 )
@@ -304,12 +298,13 @@ func (s *MenuService) ProcessMenu(ctx context.Context, req *botv1.ProcessMenuReq
 // Implement the codec interface
 type MenuServiceCodec struct{}
 
-func (c *MenuServiceCodec) DecodeUpdateCountRequest(update *telegram.Update) (*botv1.UpdateCountRequest, error) {
+func (c *MenuServiceCodec) DecodeUpdateCountRequest(ctx context.Context, update *telegram.Update) (*botv1.UpdateCountRequest, error) {
     // Parse the telegram update into your request struct
     // This would typically extract data from callback data or command parameters
+    return &botv1.UpdateCountRequest{}, nil
 }
 
-func (c *MenuServiceCodec) EncodeUpdateCountResponse(resp *botv1.UpdateCountResponse) (*telegram.Message, error) {
+func (c *MenuServiceCodec) EncodeUpdateCountResponse(ctx context.Context, resp *botv1.UpdateCountResponse) (*telegram.Message, error) {
     // Convert your response into a telegram message
     return &telegram.Message{
         Text: fmt.Sprintf("Count updated to: %d", resp.Value),
@@ -321,15 +316,20 @@ func (c *MenuServiceCodec) EncodeUpdateCountResponse(resp *botv1.UpdateCountResp
 func main() {
     server := &MenuService{}
     codec := &MenuServiceCodec{}
-    
+    render := func(ctx context.Context, update *telegram.Update, msg *telegram.Message) error {
+        // Send or edit the response message via your bot client
+        return nil
+    }
+
     // Register handlers
     handlers := botv1.RegisterMenuServiceBotServer(server, codec, render)
-    
+
     // Use with your bot framework
-    for operation, handler := range handlers {
+    for _, operation := range botv1.GetAllBotMenuServiceOperations() {
+        handler := handlers[operation]
         extraData := botv1.GetExtraBotDataByMenuServiceOperation(operation)
-        // Register with your bot router using the operation and extra data
-        log.Printf("Registered handler for %s with extra data: %v", operation, extraData)
+        // Register with your bot router using the operation, handler, and extra data
+        log.Printf("Registered handler %T for %s with extra data: %v", handler, operation, extraData)
     }
 }
 ```
@@ -359,7 +359,14 @@ service UserService {
   rpc GetUser(GetUserRequest) returns (GetUserResponse) {
     option (sphere.options.options) = {
       key: "http"
-      text: "GET /users/{id}"
+      extra: {
+        key: "method"
+        value: "GET"
+      }
+      extra: {
+        key: "path"
+        value: "/users/{id}"
+      }
     };
     option (sphere.options.options) = {
       key: "bot"
@@ -370,13 +377,16 @@ service UserService {
     };
     option (sphere.options.options) = {
       key: "event"
-      text: "user.get"
+      extra: {
+        key: "topic"
+        value: "user.get"
+      }
     };
   }
 }
 ```
 
-`text` is valid when the option value is a single string. Use `extra` when one `key` carries several named fields, as the bot template does.
+> **Note**: `protoc-gen-route` reads only `key` and `extra` (`map<string, string>`). The `value` oneof fields (`flag`, `text`, `number`) on `sphere.options.KeyValuePair` are ignored by the generator, and streaming RPCs (client-streaming, server-streaming, or bidirectional) are skipped.
 
 ## Best Practices
 

@@ -70,7 +70,7 @@ menu:
         icon: terminal
     - name: protoc-gen-sphere-errors ↗
       parent: toolchains
-      url: https://github.com/go-sphere/protoc-gen-sphere-errors 
+      url: https://github.com/go-sphere/protoc-gen-sphere-errors
       weight: 23
       params:
         type: link
