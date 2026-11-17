@@ -2,12 +2,15 @@ package main
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+	"unicode"
 )
 
 var bindingLocationRE = regexp.MustCompile(`\bBINDING_LOCATION_[A-Z_]+\b`)
@@ -40,6 +43,7 @@ var staleAPIPatterns = []string{
 	"default `httpx.ParseError` fallback",            // same
 	"Default: `github.com/go-sphere/httpx;NewError`", // protoc-gen-sphere-errors default changed
 	"unset oneof location falls back",                // oneofs no longer inherit default_location
+	"well-known scalar wrappers",                     // WKT fields cannot bind to QUERY/URI/HEADER
 }
 
 func TestContentDocsDoNotUseStaleAPIs(t *testing.T) {
@@ -65,6 +69,57 @@ func TestContentDocsUseKnownBindingLocations(t *testing.T) {
 	})
 }
 
+func TestContentDocsInternalLinksResolve(t *testing.T) {
+	pages := make(map[string]map[string]struct{})
+	docs := make(map[string]string)
+
+	walkMarkdown(t, filepath.Join("content", "docs"), func(filePath, text string) {
+		slashed := filepath.ToSlash(filePath)
+		pages[slashed] = headingAnchors(text)
+		docs[slashed] = text
+	})
+
+	if len(docs) == 0 {
+		t.Fatal("no markdown pages were found under content/docs")
+	}
+
+	var checked int
+	for filePath, text := range docs {
+		for _, link := range markdownLinks(text) {
+			u, err := url.Parse(link.target)
+			if err != nil {
+				t.Errorf("%s:%d invalid link %q: %v", filePath, link.line, link.target, err)
+				continue
+			}
+			if u.Scheme != "" || strings.HasPrefix(link.target, "//") {
+				continue
+			}
+			checked++
+
+			targetFile := filePath
+			if u.Path != "" {
+				resolved, ok := resolveDocsMarkdownPath(filePath, u.Path, pages)
+				if !ok {
+					t.Errorf("%s:%d broken internal link %q", filePath, link.line, link.target)
+					continue
+				}
+				targetFile = resolved
+			}
+
+			if u.Fragment != "" {
+				anchors := pages[targetFile]
+				if _, ok := anchors[u.Fragment]; !ok {
+					t.Errorf("%s:%d broken heading anchor %q in %s", filePath, link.line, link.target, targetFile)
+				}
+			}
+		}
+	}
+
+	if checked == 0 {
+		t.Fatal("no internal markdown links were found under content/docs")
+	}
+}
+
 func TestContentDocsProtoExamplesCompile(t *testing.T) {
 	protoc, err := exec.LookPath("protoc")
 	if err != nil {
@@ -73,19 +128,42 @@ func TestContentDocsProtoExamplesCompile(t *testing.T) {
 
 	fixtureDir := writeProtoFixtures(t)
 	snippetDir := t.TempDir()
-	var compiled int
+	type snippetCase struct {
+		name      string
+		sourceDoc string
+		line      int
+		protoFile string
+	}
 
-	walkMarkdown(t, "content", func(path, text string) {
+	var cases []snippetCase
+	walkMarkdown(t, "content", func(filePath, text string) {
 		for _, block := range protobufBlocks(text) {
 			if !isCompleteProtoExample(block.source) {
 				continue
 			}
 
-			compiled++
-			protoFile := filepath.Join(snippetDir, fmt.Sprintf("snippet_%03d.proto", compiled))
+			idx := len(cases) + 1
+			protoFile := filepath.Join(snippetDir, fmt.Sprintf("snippet_%03d.proto", idx))
 			if err := os.WriteFile(protoFile, []byte(block.source), 0o644); err != nil {
 				t.Fatalf("write %s: %v", protoFile, err)
 			}
+
+			cases = append(cases, snippetCase{
+				name:      fmt.Sprintf("%s#%d", filepath.ToSlash(filePath), block.line),
+				sourceDoc: filePath,
+				line:      block.line,
+				protoFile: protoFile,
+			})
+		}
+	})
+
+	if len(cases) == 0 {
+		t.Fatal("no complete protobuf examples were found")
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
 			outFile := filepath.Join(t.TempDir(), "snippet.pb")
 			cmd := exec.Command(
@@ -93,18 +171,139 @@ func TestContentDocsProtoExamplesCompile(t *testing.T) {
 				"--proto_path="+snippetDir,
 				"--proto_path="+fixtureDir,
 				"--descriptor_set_out="+outFile,
-				protoFile,
+				tc.protoFile,
 			)
 			output, err := cmd.CombinedOutput()
 			if err != nil {
-				t.Errorf("%s:%d proto example does not compile:\n%s", path, block.line, strings.TrimSpace(string(output)))
+				t.Errorf("%s:%d proto example does not compile:\n%s", tc.sourceDoc, tc.line, strings.TrimSpace(string(output)))
+			}
+		})
+	}
+}
+
+type markdownLink struct {
+	line   int
+	target string
+}
+
+var (
+	inlineCodeRE   = regexp.MustCompile("`[^`]*`")
+	markdownLinkRE = regexp.MustCompile(`(!?)\[[^\]]*\]\(([^)]+)\)`)
+	headingLineRE  = regexp.MustCompile(`^#{1,6}\s+(.+?)\s*#*\s*$`)
+	mdLinkTextRE   = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
+)
+
+func forEachMarkdownBodyLine(text string, fn func(lineNum int, line string)) {
+	inFence := false
+	inFrontMatter := false
+
+	for i, line := range strings.Split(text, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if i == 0 && trimmed == "---" {
+			inFrontMatter = true
+			continue
+		}
+		if inFrontMatter {
+			if trimmed == "---" {
+				inFrontMatter = false
+			}
+			continue
+		}
+		if strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
+			inFence = !inFence
+			continue
+		}
+		if inFence {
+			continue
+		}
+		fn(i+1, line)
+	}
+}
+
+func markdownLinks(text string) []markdownLink {
+	var links []markdownLink
+	forEachMarkdownBodyLine(text, func(lineNum int, line string) {
+		cleaned := inlineCodeRE.ReplaceAllString(line, "")
+		for _, m := range markdownLinkRE.FindAllStringSubmatch(cleaned, -1) {
+			if m[1] == "!" {
+				continue
+			}
+			target := strings.TrimSpace(m[2])
+			if fields := strings.Fields(target); len(fields) > 0 {
+				target = fields[0]
+			}
+			target = strings.Trim(target, "<>")
+			if target != "" {
+				links = append(links, markdownLink{line: lineNum, target: target})
 			}
 		}
 	})
+	return links
+}
 
-	if compiled == 0 {
-		t.Fatal("no complete protobuf examples were found")
+func resolveDocsMarkdownPath(fromFile, rawPath string, pages map[string]map[string]struct{}) (string, bool) {
+	cleaned := strings.TrimSuffix(rawPath, "/")
+	cleaned = strings.TrimSuffix(cleaned, ".md")
+
+	var base string
+	if strings.HasPrefix(cleaned, "/") {
+		base = path.Clean("content" + cleaned)
+	} else {
+		base = path.Clean(path.Join(path.Dir(filepath.ToSlash(fromFile)), cleaned))
 	}
+	if base != "content/docs" && !strings.HasPrefix(base, "content/docs/") {
+		return "", false
+	}
+
+	for _, candidate := range []string{
+		base + ".md",
+		base + "/_index.md",
+		base + "/index.md",
+	} {
+		if _, ok := pages[candidate]; ok {
+			return candidate, true
+		}
+	}
+	return "", false
+}
+
+func headingAnchors(text string) map[string]struct{} {
+	anchors := make(map[string]struct{})
+	seen := make(map[string]int)
+	forEachMarkdownBodyLine(text, func(_ int, line string) {
+		m := headingLineRE.FindStringSubmatch(strings.TrimSpace(line))
+		if m == nil {
+			return
+		}
+		slug := goldmarkHeadingSlug(m[1])
+		if slug == "" {
+			return
+		}
+		if count := seen[slug]; count > 0 {
+			anchors[fmt.Sprintf("%s-%d", slug, count)] = struct{}{}
+		} else {
+			anchors[slug] = struct{}{}
+		}
+		seen[slug]++
+	})
+	return anchors
+}
+
+func goldmarkHeadingSlug(heading string) string {
+	s := mdLinkTextRE.ReplaceAllString(heading, "$1")
+	s = strings.ReplaceAll(s, "`", "")
+	s = strings.ToLower(s)
+
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			b.WriteRune(r)
+		case r == ' ' || r == '-':
+			b.WriteByte('-')
+		}
+	}
+	return b.String()
 }
 
 type protobufBlock struct {
