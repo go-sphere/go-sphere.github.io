@@ -51,7 +51,7 @@ Every driver runs `storage.NormalizeKey` first. Persist the key `UploadFile` ret
 
 ## Search
 
-`search` defines a typed `search.Searcher[T]` interface (`Index`, `Delete`, `Search`) backed by `search/meilisearch`. `Params.Filter` is passed through verbatim in Meilisearch filter syntax, and `Result.Total` is an estimate (`EstimatedTotalHits`, clamped by `pagination.maxTotalHits`, `1000` by default) — paginate until a page returns fewer hits than requested rather than relying on `Total`.
+The `github.com/go-sphere/x` module (outside `sphere`) provides `search`, a typed `search.Searcher[T]` interface (`Index`, `Delete`, `Search`), backed by `search/meilisearch`. `Params.Filter` is passed through verbatim in Meilisearch filter syntax, and `Result.Total` is an estimate (`EstimatedTotalHits`, clamped by `pagination.maxTotalHits`, `1000` by default) — paginate until a page returns fewer hits than requested rather than relying on `Total`.
 
 ## Related
 

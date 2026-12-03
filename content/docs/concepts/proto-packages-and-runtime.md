@@ -90,7 +90,7 @@ Official templates use the `stdx` adapter over plain `net/http` as the default e
 
 **Server Features:**
 - **Docs Server**: auxiliary HTTP server for Swagger UI
-- **File / proxy helpers**: `server/service/file`, `server/service/reverseproxy`
+- **File helpers**: `server/service/file` (the caching reverse proxy is `github.com/go-sphere/x/reverseproxy`)
 - **Middleware**: auth, CORS, online tracking, rate limiting, selector
 
 ### Typical Request Flow
