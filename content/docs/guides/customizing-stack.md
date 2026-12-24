@@ -31,11 +31,11 @@ The API contracts in `proto/**` do not need to depend on the ORM.
 
 ### Dependency Injection
 
-Wire is a default choice, not a requirement. You can replace it with manual constructors or another composition approach.
+Official templates use [Silk](https://github.com/wireinject/silk), a lightweight drop-in alternative to Google Wire that reads the same directives and generates `wire_gen.go`. It is a default choice, not a requirement: you can replace it with Wire, manual constructors, or another composition approach.
 
-If you replace Wire, update:
+If you replace Silk, update:
 
-- `make gen/wire`;
+- `make gen/wire` (and `SILK_VERSION` in `codegen.versions`);
 - application bootstrapping under `cmd/app`;
 - provider sets or constructor packages under `internal/**`.
 

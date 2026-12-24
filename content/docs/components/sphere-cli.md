@@ -5,7 +5,7 @@ weight: 31
 
 Sphere CLI (`sphere-cli`) is a small bootstrap tool for [`sphere`](https://github.com/go-sphere/sphere) projects. It creates projects from templates, records the exact upstream template revision, lists available templates, renames module paths, and provides lightweight service skeleton helpers.
 
-It is intentionally not the primary build, deploy, or runtime orchestration tool. After a project is created, the generated Makefile, Buf, Go, Wire, Swag, Docker, and project-local tools own the day-to-day workflow.
+It is intentionally not the primary build, deploy, or runtime orchestration tool. After a project is created, the generated Makefile, Buf, Go, [Silk](https://github.com/wireinject/silk) (a lightweight alternative to Wire), Swag, Docker, and project-local tools own the day-to-day workflow.
 
 ## Installation
 
@@ -59,7 +59,7 @@ Here is an overview of the available commands.
 - running test and lint workflows;
 - generating every project artifact;
 - managing Docker or Kubernetes deployment;
-- replacing `make`, `buf`, `go`, `wire`, `swag`, or Docker.
+- replacing `make`, `buf`, `go`, `silk`, `swag`, or Docker.
 
 ### `create`
 

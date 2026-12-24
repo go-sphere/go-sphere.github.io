@@ -20,13 +20,13 @@ All Go repositories provide the dependency, formatting, test, lint, and check ta
 | `make lint` | Run non-mutating format, Go, Buf, and linter checks. |
 | `make check` | Verify dependencies, lint, and run tests. |
 | `make init` | Download modules, install required local tools, generate artifacts, and write `config.json` if it is missing. |
-| `make install` | Install local development tools such as Buf, Wire, Swag, protoc plugins, and linters. |
+| `make install` | Install local development tools such as Buf, Silk (lightweight Wire alternative), Swag, protoc plugins, and linters. |
 | `make gen/conf` | Generate example configuration (`config_gen.json`) and write `config.json` if it is missing. |
 | `make gen/db` | Generate persistence code for the template's selected ORM. |
 | `make gen/deps` | Refresh Buf dependencies (`buf dep update` and `buf dep prune`) in `buf.lock`. |
 | `make gen/proto` | Run Protobuf generation and Sphere protoc plugins. |
 | `make gen/docs` | Generate Swagger/OpenAPI documentation. |
-| `make gen/wire` | Generate dependency injection wiring. |
+| `make gen/wire` | Generate dependency injection wiring with Silk (Wire-compatible). |
 | `make gen/all` | Clean and regenerate the full generated surface. |
 | `make gen/dts` | Generate TypeScript clients when the template supports it. |
 | `make codegen-check` | Compare generated `api/**` files against the tracked `codegen.sha256` baseline (layouts with `codegen.sha256`). |
@@ -47,7 +47,7 @@ The Makefile should call mature tools directly:
 
 - `go` for modules, tests, builds, and local execution;
 - `buf` for proto dependency and generation workflows;
-- `wire` for dependency injection generation;
+- `silk` ([`wireinject/silk`](https://github.com/wireinject/silk), a lightweight alternative to Wire) for dependency injection generation;
 - `swag` for Swagger documentation generation;
 - `docker` or `docker buildx` for image builds;
 - project-local Go tools under `cmd/tools/**` for template-specific generation.
@@ -61,7 +61,7 @@ Generated outputs should be easy to clean and regenerate. In the default layout,
 - `api/**`;
 - `swagger/**`;
 - generated Ent packages;
-- Wire output;
+- Silk (`wire_gen.go`) output;
 - generated conversion, mapping, binding, and CRUD helpers.
 
 Handwritten code should live outside generated paths, especially in:
