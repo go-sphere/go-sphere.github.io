@@ -123,7 +123,7 @@ The consequence for custom parsers: a message returned by `httpz.SetDefaultError
 - `fileserver.RegisterFileDownloader` registers `/*filename` directly; the `FixWildcardPathIfNeed` fix-then-register dance is both redundant and now wrong.
 - `httpz.EndpointsToMatches` indexes only the path the caller registered; code that looked up the old anonymous spelling (`/files/*`) gets nothing back.
 - `ratelimiter.NewRateLimiter` re-reads the cache inside the singleflight, so a request can no longer mint a second limiter (and a fresh full burst) after a concurrent flight's write.
-- On `stdx`, `ClientIP` uses the direct peer address and ignores `X-Forwarded-For` / `X-Real-IP` unless `stdx.WithTrustedProxies` is set. Moving from gin/echo/hertz (which trust every peer by default) to `stdx` therefore tightens rate limiting; behind a real proxy without trusted proxies configured, every request shares one bucket.
+- On `stdx`, `ClientIP` uses the direct peer address and ignores `X-Forwarded-For` / `X-Real-IP` unless `stdx.WithTrustedProxies` is set. Moving from `ginx` or `hertzx` (which trusted every peer by default before httpx v0.1.0) to `stdx` therefore tightens rate limiting; behind a real proxy without trusted proxies configured, every request shares one bucket.
 
 New in v0.0.6, not migration work: eager-commit SSE streams (`httpz.WithSSEEagerCommit`), `log/logbuffer`, `server/middleware/logger`, and `task.NewFunc`. See [Logging](/docs/guides/logging), [Infrastructure](/docs/guides/infrastructure), and [Server Streaming](/docs/guides/server-streaming).
 
