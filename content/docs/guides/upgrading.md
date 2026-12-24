@@ -16,8 +16,11 @@ The suite is released together as v0.1.0. From here on a breaking change, a beha
 ```bash
 go get github.com/go-sphere/sphere@v0.1.0 github.com/go-sphere/confstore@v0.1.0 \
   github.com/go-sphere/httpx@v0.1.0 github.com/go-sphere/httpx/stdx@v0.1.0
+# then fix the imports listed below, add x if you need it, and run:
 go mod tidy
 ```
+
+Add the `httpx` adapter you use in place of `stdx`, and `github.com/go-sphere/telegram-bot@latest` in a Telegram project.
 
 This section starts from `sphere` v0.0.8 and `httpx` v0.0.7. The complete lists are the v0.1.0 sections of each `CHANGELOG.md`, and `sphere/compat/behavior-changes.md`. A project that is close to an official template and runs everything through `boot.Run` usually only needs the version bump.
 
