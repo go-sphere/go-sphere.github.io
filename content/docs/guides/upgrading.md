@@ -3,6 +3,69 @@ title: Upgrading
 weight: 45
 ---
 
+Newest release first; to skip several versions, read them from the bottom up:
+
+- [v0.1.0](#v010)
+- [sphere v0.0.8](#sphere-v008), [sphere v0.0.7](#sphere-v007), [httpx v0.0.6](#httpx-v006)
+- [sphere v0.0.6 and httpx v0.0.5](#sphere-v006-and-httpx-v005)
+
+## v0.1.0
+
+The suite is released together as v0.1.0. From here on a breaking change, a behaviour change included, waits for the next minor version; a patch release holds only fixes and additions. `x` makes no such promise.
+
+```bash
+go get github.com/go-sphere/sphere@v0.1.0 github.com/go-sphere/confstore@v0.1.0 \
+  github.com/go-sphere/httpx@v0.1.0 github.com/go-sphere/httpx/stdx@v0.1.0
+go mod tidy
+```
+
+This section starts from `sphere` v0.0.8 and `httpx` v0.0.7. The complete lists are the v0.1.0 sections of each `CHANGELOG.md`, and `sphere/compat/behavior-changes.md`. A project that is close to an official template and runs everything through `boot.Run` usually only needs the version bump.
+
+### What no longer compiles
+
+Modules whose API is not settled moved to [`github.com/go-sphere/x`](https://github.com/go-sphere/x). It has no tags: `go get github.com/go-sphere/x@latest` records a commit.
+
+| Before | After |
+| --- | --- |
+| `sphere/mq`, `sphere/mq/memory`, `sphere/mq/redis` | `x/mq`, `x/mq/memory`, `x/mq/redis` |
+| `sphere/scheduler`, `sphere/scheduler/cron`, `sphere/scheduler/asynq` | `x/scheduler`, `x/scheduler/cron`, `x/scheduler/asynq` |
+| `sphere/search`, `sphere/search/meilisearch` | `x/search`, `x/search/meilisearch` |
+| `sphere/server/service/reverseproxy` | `x/reverseproxy` |
+| `sphere/utils/exp/captcha` | `x/captcha`; `SendCode` takes a `context.Context` first |
+| `task.Manager`, `task.NewManager` in `sphere/core/task` | `taskmanager.Manager`, `taskmanager.NewManager` in `x/taskmanager` |
+
+| Change | What to write instead |
+| --- | --- |
+| The builder of `cache.GetEx`, `GetObjectEx` and `GetJsonEx` takes a context. | `func(ctx context.Context) (T, error)`. Use this `ctx` in place of the captured one. With `WithSingleflight` it has no deadline, so set a timeout if the work can hang. |
+| `memory.Cache.SetAllowAsyncWrites` is removed, and `memory.NewMemoryCacheWithRistretto` loses its last parameter. | Drop the call and the argument; writes are always applied before they return. |
+| `task.WithCleanupTimeout` is removed. | `boot.WithShutdownTimeout`, or the context you pass to `Group.Stop`. |
+| `core/task/multierr` and `core/task/scripttask` are removed. | `errors.Join`, and `tasktest.Fake`. |
+
+### What compiles and behaves differently
+
+Check these by hand:
+
+| Change | Who is affected, and what to do |
+| --- | --- |
+| `ginx` and `hertzx`: `ClientIP` ignores `X-Forwarded-For` and `X-Real-IP` until `WithTrustedProxies` is set, as on the other adapters. | Services behind a reverse proxy. Pass `WithTrustedProxies` with the proxy's address, or every request reports the proxy and shares one rate limit. |
+| `confstore`: `provider.NewExpandEnv` expands only `${NAME}` and fails when the variable is not set. | Configs that write `$NAME`: use `${NAME}`. An unset variable used to become an empty string. `$` in passwords and bcrypt hashes is now left alone. |
+| `boot.WithShutdownTimeout` defaults to 10 seconds instead of 30, and a longer value is no longer capped at 30. | Services that did not set it and need longer to drain. The before-stop hooks and `Stop` each get this long. |
+| A task's `Start` context is cancelled after its `Stop` returned, no longer before. | Tasks whose `Stop` waits for a `Start` that only watches its context: that wait now lasts until the shutdown timeout. Let `Stop` end `Start` itself, or return without waiting. |
+| `task.Group.Start` and `boot.Application.Start` no longer stop the tasks. | Code that runs a group itself: call `Stop` after `Start`, or use `boot.Run`, which needs no change. |
+| `DelAll` on `cache/redis` returns `cache.ErrNotSupported`; it used to run `FLUSHDB`. | Wrap the cache in `nscache`, whose `DelAll` clears one namespace, or call `FlushDB` to clear the database on purpose. |
+| Access log entries are Error for a 5xx and Info otherwise, and carry the handler's error as `error`. | Alerts on Error-level access entries: a 404 or 401 no longer raises one, a 500 rendered by `httpz.WithJson` now does. |
+| `auth.NewAuthMiddleware` keeps the status of a parser or loader error (500, 403, 429). | Clients or tests that expect 401 for all of them. |
+| Failed uploads caused by the client (a broken body, an invalid file name) answer 400 instead of 500. `FormFile` and `MultipartForm` errors do too. | Alerts and tests on those statuses. |
+| `fileserver.NewCDNAdapter` rejects a `PutBase` that is not an absolute http(s) URL. | Configs with a relative base such as `/files`: use the full URL. |
+| CORS with `"*"` always answers `*`, and preflight-only headers go on preflight responses only. | Clients that relied on an origin being echoed: list the origins without `"*"`. |
+| `echox`: `/users/:id` no longer matches `/users/1/posts`. `echox` and `ginx`: a parameter no longer matches an empty segment. | Routes that relied on it: register a wildcard. |
+| Error responses are always labelled `application/json`. | Custom engine error handlers should set the `Content-Type` before they render, as `httpz.AbortWithJsonError` does. |
+| `jsoncompressor`: types with a text form (`uuid.UUID`, `net.IP`, `netip.Addr`) are encoded as strings. | Stored payloads with such fields no longer decode. For `telegram-bot` that includes the callback data of buttons sent before the upgrade. |
+
+New, and opt-in: `httpz.WithErrorPolicy`, `boot.RunContext`, `server/middleware/deadline`, `logger.WithoutQuery` and `logger.WithQueryKeys`, `httpx.ServeContent`, and `Range` downloads in `storage/fileserver`.
+
+## sphere v0.0.6 and httpx v0.0.5
+
 `sphere` v0.0.6 and `httpx` v0.0.5 are a breaking pair. `httpx` collapsed its two middleware forms into one, unified the adapter options that had drifted apart, and stopped validating bound structs; `sphere` migrated its own middleware to the surviving form and moved the official templates to the `stdx` (plain `net/http`) engine.
 
 Generated code is unaffected: handlers use only `httpx.Context` / `Handler` / `Router`, `Bind*`, `Group` / `Handle` and the `httpz` wrappers, and none of those changed shape. Hand-written middleware, engine setup, custom binders, and adapter options are what need attention.
@@ -129,14 +192,16 @@ New in v0.0.6, not migration work: eager-commit SSE streams (`httpz.WithSSEEager
 
 ## Templates and stdx
 
-Official templates (`sphere-layout`, `sphere-simple-layout`, `sphere-bun-layout`, `sphere-telegram-layout`) now depend on `sphere` v0.0.7, `httpx/stdx` v0.0.6 and `errors` v0.0.3, and already apply every change above — including `idgenerator.InitFromEnv`, the `httpz.ParseError` fallback and the engine-level body cap. Existing projects created from older templates still need this page. A template registers its engine like this:
+Official templates (`sphere-layout`, `sphere-simple-layout`, `sphere-bun-layout`, `sphere-telegram-layout`) already apply every change above — including `idgenerator.InitFromEnv`, the `httpz.ParseError` fallback and the engine-level body cap. Existing projects created from older templates still need this page. A template registers its engine like this:
 
 ```go
 engine := stdx.New(
     stdx.WithServer(httpServer),
     stdx.WithErrorHandler(httpz.AbortWithJsonError),
 )
-engine.Use(logger.Log(lg), logger.RecoveryLog(lg, true))
+if err := stack.Apply(engine, stack.WithLogger(lg)); err != nil { // request ID, access log, recovery
+    return err
+}
 ```
 
 ## sphere v0.0.7
@@ -173,9 +238,9 @@ The protoc plugins released in this batch (`protoc-gen-sphere` v0.0.6, `protoc-g
 
 New in v0.0.6: `WithMaxBodySize(n)` on all five adapters, `httpx.ResponseHeaderEditor` / `httpx.AsResponseHeaderEditor`, and `httpx.CheckServeFile` / `httpx.ServeFile`.
 
-## sphere after v0.0.7 (unreleased)
+## sphere v0.0.8
 
-These changes are on `master` and not in a tag yet; templates still depend on v0.0.7. The authoritative list is the Unreleased section of `sphere/CHANGELOG.md`.
+`sphere` v0.0.8 was released on 2026-11-19 with `httpx` v0.0.7. The authoritative list is the v0.0.8 section of `sphere/CHANGELOG.md`.
 
 | Change | What to do |
 | --- | --- |

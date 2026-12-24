@@ -133,12 +133,13 @@ if len(opts.TrustedProxies) > 0 {
 engine := stdx.New(engineOpts...)
 ```
 
-`httpsrv.Options` exposes four optional JSON/YAML fields (`0` selects the default; a negative value disables the limit):
+`httpsrv.Options` exposes these optional JSON/YAML fields (for a limit, `0` selects the default and a negative value disables it):
 
 - `read_timeout_seconds` — whole-request read timeout (default `30s`; responses and SSE streams are not bounded by it)
 - `idle_timeout_seconds` — keep-alive idle timeout (default `120s`)
 - `max_body_bytes` — engine-wide request body cap (default `4 MiB`)
 - `trusted_proxies` — proxy IPs or CIDRs whose `X-Forwarded-For` header `ClientIP` trusts (default empty)
+- `trust_request_id` — keep a well-formed `X-Request-ID` sent by the caller instead of generating one (default `false`)
 
 File-upload servers call `opts.WithUploadDefaults()`, which raises zero defaults to `5m` (`read_timeout_seconds`) and `64 MiB` (`max_body_bytes`).
 
@@ -178,13 +179,17 @@ Where a layer runs:
 - An engine-scope chain also covers paths no route matched (404/405), so access logging, panic recovery, and CORS see them; a group's chain never does, because a 404 belongs to no group.
 - `ctx.SetContext` values set below stay visible to the layers above after `next` returns.
 
-Official templates register the shared logger layers at engine scope (`internal/pkg/httpsrv/httpsrv.go`):
+Official templates register sphere's standard engine stack (`internal/pkg/httpsrv/httpsrv.go`): request ID, access log, panic recovery, in that order. Tracing and metrics are opt-in.
 
 ```go
-engine.Use(logger.Log(lg), logger.RecoveryLog(lg, true))
+err := stack.Apply(engine,
+    stack.WithLogger(lg),
+    stack.WithAccessLog(logger.WithoutQuery()),
+    stack.WithRequestID(requestid.WithAlwaysGenerate()),
+)
 ```
 
-`sphere/server/middleware` ships the same shape for auth, CORS, online tracking, rate limiting, selector, and logger. See [Logging](/docs/guides/logging) for the logger layer's composition rules and [Upgrading](/docs/guides/upgrading) if you are migrating middleware written against the old `func(httpx.Context) error` form.
+`sphere/server/middleware` ships the same shape for auth, CORS, deadlines, online tracking, rate limiting, selector, and logger. See [Logging](/docs/guides/logging) for the logger layer's composition rules and [Upgrading](/docs/guides/upgrading) if you are migrating middleware written against the old `func(httpx.Context) error` form.
 
 ## Custom Error Parser
 
@@ -203,11 +208,23 @@ httpz.SetDefaultErrorParser(func(err error) (int32, int32, string) {
 The parser return is `(code, status, message)`.
 
 - `code` is still zeroed unless the error implements `httpx.CodeError`.
-- `message` from `httpx.MessageError` always wins when non-empty.
-- Otherwise a non-empty parser message is used, falling back to the generic status text only when it is empty. Joined validation text comes back this way; `httpz.ParseError` returns an empty message for unclassified errors, so raw `err.Error()` strings never reach the client.
+- A non-empty parser `message` is written as is. When it is empty, an `httpx.MessageError` in the chain supplies the message, and otherwise the generic status text does. Joined validation text comes back this way; `httpz.ParseError` returns an empty message for unclassified errors, so raw `err.Error()` strings never reach the client.
 - Adapter default error handlers use `httpx.RenderError` (status + `{success, code, message}`, no `error` field). Official templates install `httpz.AbortWithJsonError` through `stdx.WithErrorHandler` so middleware failures use the same envelope as `WithJson`.
 
 `NewXxxError(msg)` / `NewWithStatus(status, msg)` put `msg` in `GetMessage()`. `XxxError(err)` without extra arguments still has an empty user message and becomes the generic status text. Bind failures are wrapped as `httpx.BadRequestError` in every adapter.
+
+### Per engine or route group
+
+`SetDefaultErrorParser` and `SetDebugMode` apply to the whole process. When one process serves APIs with different error rules, such as a public one and an internal one, install `httpz.WithErrorPolicy` on the engine or group instead:
+
+```go
+internalAPI.Use(httpz.WithErrorPolicy(httpz.ErrorPolicy{
+    Parser: parseInternalError, // nil keeps the process-wide parser
+    Debug:  true,
+}))
+```
+
+An inner policy replaces an outer one, and its `Debug` counts even when it is false. A request refused before middleware runs, such as one declaring a body over the engine's limit, still uses the process-wide settings.
 
 ## Related
 

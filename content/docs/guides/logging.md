@@ -30,7 +30,7 @@ Configure the zap backend through your `config.json` file:
 
 ### Configuration Options
 
-- `level`: Minimum log level for zap (`debug`, `info`, `warn`, `error`). `log.WithMinLevel` does not apply to zapx; set this field instead.
+- `level`: Minimum log level for zap (`debug`, `info`, `warn`, `error`). `log.WithMinLevel` passed to `zapx.NewBackend` overrides it.
 - `console.disable`: Disable console output (default: `false`)
 - `file`: File logging configuration (optional)
   - `file_name`: Log file path. Empty disables the file sink.
@@ -124,7 +124,7 @@ Context-aware methods (`InfoContext`, `ErrorContext`, …) pass the caller's `co
 - `log.WithName(name)` — logger name
 - `log.AddCaller()` / `log.DisableCaller()` — file:line
 - `log.WithAttrs(map[string]any{...})` — attributes on every line
-- `log.WithMinLevel(level)` — drop entries below this level on `StdioBackend`. Ignored by zapx; set `zapx.Config.Level` instead.
+- `log.WithMinLevel(level)` — drop entries below this level. On a logger derived from a zapx backend it can only raise the backend's level.
 - `log.WithStackAt(level)` — attach a stack at that level and above. It is **not** a level filter.
 
 `StdioBackend` used to treat `WithStackAt` as a minimum-level filter. Code that relied on that should switch to `WithMinLevel`.
@@ -155,16 +155,16 @@ Keep logging in the service layer. Generated HTTP handlers already go through `h
 
 `sphere/server/middleware/logger` provides two `httpx` middleware layers over any `log.BaseLogger`:
 
-- `logger.Log(lg)` writes one access entry after the downstream chain — Info when it succeeds, Error (returning the chain error) when it fails. Entries include status, method, path, query, client IP, user-agent, and latency.
+- `logger.Log(lg)` writes one access entry after the downstream chain and returns the chain's error. The level follows the response status: Error for a 5xx, Info otherwise. An error is recorded as the `error` attr, including one that `httpz.WithJson` rendered. Entries include status, method, path, route, query, client IP, user-agent, and latency. `logger.New(lg, logger.WithoutQuery())` leaves out the query string, and `logger.WithQueryKeys` keeps only the parameters you name; the official templates log no query.
 - `logger.RecoveryLog(lg, stack)` recovers a panic, logs it at Error (with a stack when `stack` is true), and finishes the request as HTTP 500 when the response is not committed yet. When the response is already committed it writes nothing more, so the status the client received stands.
 
-Register both at engine scope so they also cover paths no route matched:
+Register both at engine scope so they also cover paths no route matched. `stack.Apply` does so in the right order, with a request ID layer around them:
 
 ```go
-engine.Use(logger.Log(lg), logger.RecoveryLog(lg, true))
+err := stack.Apply(engine, stack.WithLogger(lg))
 ```
 
-`RecoveryLog` returns nil after recovering on purpose — returning the error would let an enclosing layer write a second response over the committed one — so it must be the innermost recovery layer. With the order above the panic is still logged with its stack by `RecoveryLog`, while the outer `Log` records the request at Info with the status that was actually sent (`status=500` when the response was not committed); the level alone does not reveal a recovered panic.
+`RecoveryLog` returns nil after recovering on purpose — returning the error would let an enclosing layer write a second response over the committed one — so it must be the innermost recovery layer. With the order above the panic is still logged with its stack by `RecoveryLog`, while the outer `Log` records the request with the status that was actually sent: Error with `status=500` when the response was not committed yet, and Info when a success status had already gone out.
 
 ## Best Practices
 

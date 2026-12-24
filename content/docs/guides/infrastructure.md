@@ -3,7 +3,7 @@ title: Cache, Storage, Boot
 weight: 46
 ---
 
-Sphere ships small interfaces and default adapters for cache, object storage, messaging, scheduling, and process lifecycle. They are optional. Generated HTTP code does not depend on them.
+Sphere ships small interfaces and default adapters for cache, object storage, and process lifecycle; messaging, scheduling, and search are in the separate `x` module. All of them are optional. Generated HTTP code does not depend on them.
 
 ## Boot and tasks
 
@@ -15,7 +15,9 @@ err := boot.Run(conf, func(c *Conf) (*boot.Application, error) {
 }, boot.WithLoggerBackend(backend))
 ```
 
-- Default `WithShutdownTimeout` is 30s; non-positive means no limit.
+- Default `WithShutdownTimeout` is 10s; non-positive means no limit. The before-stop hooks get this long, and then `Stop` gets it again.
+- Shutdown goes stage by stage, last stage first: each task's `Stop` is called, then `Start`'s context is cancelled, then `Start` has to return. A `Stop` must not wait for a `Start` that only watches its context.
+- A task that fails shuts the application down the same way a signal does, before-stop hooks included.
 - Members of a plain `NewApplication` stop concurrently. Use `NewStagedApplication` when one task's `Stop` tears down something another task still uses (last stage stops first).
 - Close injector-owned clients (`sql.DB`, Redis) in `AddAfterStop` or in the Silk/Wire injector cleanup after `Run` returns.
 - Constructors such as `infra/redis.NewClient` do not ping. Add `AddBeforeStart` if startup must fail when the backend is down.
@@ -33,19 +35,21 @@ TTL contract:
 
 A constructor that opens a client/DB closes it; a constructor that receives one does not. `CodecCache` / `NSCache` `Close` is a no-op.
 
-`DelAll` blast radius differs by driver (Redis `FLUSHDB` of the selected DB, memory/mcache the whole process cache, NSCache only its namespace). Do not share a Redis database with unrelated keys if you call `DelAll`.
+`DelAll` clears the whole process cache on `memory` and `mcache`, and only its namespace on `nscache`. `redis` returns `cache.ErrNotSupported`: wrap it in `nscache`, or call `FlushDB` to clear the selected database on purpose.
 
 ## Storage
 
-Drivers: `local`, `s3`, `qiniu`, `kvcache`. `fileserver` is an HTTP adapter with one-time upload tokens stored under `sphere-upload-token:` in its injected `cache.ByteCache`, not an S3 driver.
+Drivers: `local`, `s3`, `qiniu`, `kvcache`. `fileserver` is an HTTP adapter with one-time upload tokens stored under `sphere-upload-token:` in its injected `cache.ByteCache`, not an S3 driver. Its `PutBase` and `GetBase` are absolute http(s) URLs.
 
-Every driver runs `storage.NormalizeKey` first. Persist the key `UploadFile` returns. `DeleteFile` succeeds when the object is already gone. Downloads are served as attachments by default.
+Every driver runs `storage.NormalizeKey` first. Persist the key `UploadFile` returns. `DeleteFile` succeeds when the object is already gone. Downloads are served as attachments by default, and need no token: anyone who knows a key can read the object. Put middleware on the route, or keep private objects elsewhere, if that is not acceptable.
 
 `server/service/file.NewLocalFileService` pairs `local` storage with an in-memory `memory.NewByteCache()`, which only works for a single replica (tokens issued by one instance are unknown to another). For multi-replica deployments, pass a shared `cache/redis` cache and shared storage (`s3` or `qiniu`) to `fileserver.NewCDNAdapter`.
 
 ## Scheduler and MQ
 
-`scheduler/cron` and `scheduler/asynq` (in the `github.com/go-sphere/x` module, outside `sphere`) implement `task.Task`. `Start` blocks until the run context ends and does **not** drain; `Stop` is the cleanup half. For `scheduler/asynq`, `Stop` stops the server's processor first (no new tasks are pulled), then shuts cron down, then drains the server. A panic in any of those steps is returned from `Stop` (the remaining steps still run) and leaves the scheduler unclosed, so treat the injected Redis client as still in use. If the `Stop` context expires first, the drain continues in the background: close the Redis client only after `Stop` returns nil or `Close` returns. Periodic jobs are not coordinated across processes — run one replica, or make handlers idempotent.
+Both live in the `github.com/go-sphere/x` module, outside `sphere`. Its APIs may still change, and it has no tags: `go get` records a commit.
+
+`scheduler/cron` and `scheduler/asynq` implement `task.Task`. `Start` blocks until `Stop` or the end of its context and does **not** drain; `Stop` is the cleanup half. For `scheduler/asynq`, `Stop` stops the server's processor first (no new tasks are pulled), then shuts cron down, then drains the server. A panic in any of those steps is returned from `Stop` (the remaining steps still run) and leaves the scheduler unclosed, so treat the injected Redis client as still in use. If the `Stop` context expires first, the drain continues in the background: close the Redis client only after `Stop` returns nil or `Close` returns. Periodic jobs are not coordinated across processes — run one replica, or make handlers idempotent.
 
 `mq` provides `Queue` and `PubSub` (plus the combined `MessageQueue`) with `memory` and `redis` drivers. `PubSub` implements `task.Task`: `Stop(ctx)` requests shutdown and waits for in-flight subscription handlers to return (or `ctx` to expire). `MessageQueue.Close` closes the `Queue` (`redis` `Queue.Close` is a no-op) and calls `RequestStop()`, which signals stop without waiting for running handlers — use `Stop(ctx)` (or register it in `boot.NewApplication`) when you need graceful handler drain. On the Redis driver, neither `Stop` nor `Close` closes the injected Redis client.
 
