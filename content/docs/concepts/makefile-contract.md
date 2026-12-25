@@ -28,7 +28,8 @@ All Go repositories provide the dependency, formatting, test, lint, and check ta
 | `make gen/docs` | Generate Swagger/OpenAPI documentation. |
 | `make gen/wire` | Generate dependency injection wiring with Silk (Wire-compatible). |
 | `make gen/all` | Clean and regenerate the full generated surface. |
-| `make gen/dts` | Generate TypeScript clients when the template supports it. |
+| `make gen/dts` | Generate TypeScript clients when the template supports it, and update the client of the dashboard in `DASH_DIR` when it exists. |
+| `make build/assets` | Build the dashboard in `DASH_DIR` and copy it into `assets/dash` (layouts with a dashboard API). `make build GO_TAGS=embed_dash` then embeds it in the binary. |
 | `make codegen-check` | Compare generated `api/**` files against the tracked `codegen.sha256` baseline (layouts with `codegen.sha256`). |
 | `make codegen-baseline` | Record current generated `api/**` digests in `codegen.sha256` (layouts with `codegen.sha256`). |
 | `make codegen-verify` | Regenerate `api/**` with pinned plugin versions, run `api` tests, verify idempotency, and check `codegen.sha256` (layouts with `codegen.sha256`). |

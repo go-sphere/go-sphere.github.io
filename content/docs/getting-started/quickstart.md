@@ -177,6 +177,8 @@ Generate a typed client from Swagger for frontend integration:
 make gen/dts
 ```
 
+For an admin UI, clone [sphere-dashboard](https://github.com/go-sphere/sphere-dashboard) beside the project as `../sphere-dashboard`. `make gen/dts` then updates its client as well.
+
 ## Development Workflow
 
 1. **Model and Storage**: Define Ent schemas → `make gen/db`
