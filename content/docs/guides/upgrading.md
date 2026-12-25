@@ -64,13 +64,15 @@ Check these by hand:
 | Failed uploads caused by the client (a broken body, an invalid file name) answer 400 instead of 500. `FormFile` and `MultipartForm` errors do too. | Alerts and tests on those statuses. |
 | `fileserver.NewCDNAdapter` checks `PutBase` like `GetBase`: an absolute http(s) URL, or a path such as `/files`. | A base such as `files`, without the leading slash, or one with a query. |
 | `ExtractKeyFromURL` strips a path base, so `/files/a.png` gives `a.png`. Up to v0.0.7 it gave `files/a.png`. | Projects with a base such as `/files`: look for stored keys that begin with the base path. |
+| `httpz.MatchOperation` panics when an operation is not in the endpoints it is given. It never matched before, so the rate limit or auth it selects did not run. | A panic at startup names the operation: pass the endpoints of the service it belongs to. |
+| `httpz.WithFormFileReader` limits a chunked upload while reading it, so the whole body may be at most 1 MiB larger than `WithFormMaxSize`. | Forms that send more than 1 MiB of other fields next to the file: raise `WithFormMaxSize`. |
 | CORS with `"*"` always answers `*`, and preflight-only headers go on preflight responses only. | Clients that relied on an origin being echoed: list the origins without `"*"`. |
 | CORS with credentials rejects a wildcard that ends the host, such as `https://example.*` or `http://192.168.1.*:3000`. | `cors.NewCORS` returns an error at startup: list the origins. |
 | `echox`: `/users/:id` no longer matches `/users/1/posts`. `echox` and `ginx`: a parameter no longer matches an empty segment. | Routes that relied on it: register a wildcard. |
 | Error responses are always labelled `application/json`. | Custom engine error handlers should set the `Content-Type` before they render, as `httpz.AbortWithJsonError` does. |
 | `jsoncompressor`: types with a text form (`uuid.UUID`, `net.IP`, `netip.Addr`) are encoded as strings. | Stored payloads with such fields no longer decode. For `telegram-bot` that includes the callback data of buttons sent before the upgrade. |
 
-New, and opt-in: `httpz.WithErrorPolicy`, `boot.RunContext`, `server/middleware/deadline`, `logger.WithoutQuery` and `logger.WithQueryKeys`, `httpx.ServeContent`, and `Range` downloads in `storage/fileserver`.
+New, and opt-in: `httpz.WithErrorPolicy`, `httpz.WithStreamShutdown` (an open SSE stream no longer holds up a shutdown, see [Server Streaming](/docs/guides/server-streaming#operations-and-testing)), `boot.RunContext`, `server/middleware/deadline`, `logger.WithoutQuery` and `logger.WithQueryKeys`, `httpx.ServeContent`, and `Range` downloads in `storage/fileserver`.
 
 ## sphere v0.0.6 and httpx v0.0.5
 

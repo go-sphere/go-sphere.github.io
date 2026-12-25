@@ -149,6 +149,22 @@ Browser `EventSource` only opens GET requests. For POST streams, use streaming
 
 - Exclude SSE routes from response-buffering middleware such as gzip.
 - Configure server and reverse-proxy timeouts for the intended stream lifetime.
+- End open streams on shutdown. An engine's `Stop` waits for requests in flight,
+  so one open stream holds it until its deadline. Register
+  `httpz.WithStreamShutdown(ctx)` on the engine and cancel that context just
+  before `Stop`:
+
+  ```go
+  streams, endStreams := context.WithCancel(context.Background())
+  engine.Use(httpz.WithStreamShutdown(streams))
+
+  // in the server task's Stop
+  endStreams()
+  return engine.Stop(ctx)
+  ```
+
+  The stream ends without a `done` or `error` event, so the client can tell the
+  interruption from a finished stream and reconnect.
 - Test incremental delivery and disconnect behavior over a real HTTP connection;
   `httpx.TestRequester` intentionally buffers the final stream body.
 - net/http (`stdx`), Gin, Echo, and Hertz also expose `httpx.Flusher`; Fiber does not. Prefer
