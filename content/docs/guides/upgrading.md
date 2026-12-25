@@ -56,12 +56,14 @@ Check these by hand:
 | A task's `Start` context is cancelled after its `Stop` returned, no longer before. | Tasks whose `Stop` waits for a `Start` that only watches its context: that wait now lasts until the shutdown timeout. Let `Stop` end `Start` itself, or return without waiting. |
 | `task.Group.Start` and `boot.Application.Start` no longer stop the tasks. | Code that runs a group itself: call `Stop` after `Start`, or use `boot.Run`, which needs no change. |
 | `DelAll` on `cache/redis` returns `cache.ErrNotSupported`; it used to run `FLUSHDB`. | Wrap the cache in `nscache`, whose `DelAll` clears one namespace, or call `FlushDB` to clear the database on purpose. |
-| Access log entries are Error for a 5xx and Info otherwise, and carry the handler's error as `error`. | Alerts on Error-level access entries: a 404 or 401 no longer raises one, a 500 rendered by `httpz.WithJson` now does. |
+| Access log entries are Error for a 5xx and Info otherwise, and carry the handler's error as `error`. | Alerts on Error-level access entries: a 404 or 401 no longer raises one, a 500 rendered by `httpz.WithJson` now does. A request whose client disconnected is Info. |
+| `ratelimiter.NewRateLimiterByClientIP` counts an IPv6 /64 as one client. | Users who share a /64 share the limit. Use `ratelimiter.NewRateLimiter` for another key. |
 | `auth.NewAuthMiddleware` keeps the status of a parser or loader error (500, 403, 429). | Clients or tests that expect 401 for all of them. |
 | Failed uploads caused by the client (a broken body, an invalid file name) answer 400 instead of 500. `FormFile` and `MultipartForm` errors do too. | Alerts and tests on those statuses. |
 | `fileserver.NewCDNAdapter` checks `PutBase` like `GetBase`: an absolute http(s) URL, or a path such as `/files`. | A base such as `files`, without the leading slash, or one with a query. |
 | `ExtractKeyFromURL` strips a path base, so `/files/a.png` gives `a.png`. Up to v0.0.7 it gave `files/a.png`. | Projects with a base such as `/files`: look for stored keys that begin with the base path. |
 | CORS with `"*"` always answers `*`, and preflight-only headers go on preflight responses only. | Clients that relied on an origin being echoed: list the origins without `"*"`. |
+| CORS with credentials rejects a wildcard that ends the host, such as `https://example.*` or `http://192.168.1.*:3000`. | `cors.NewCORS` returns an error at startup: list the origins. |
 | `echox`: `/users/:id` no longer matches `/users/1/posts`. `echox` and `ginx`: a parameter no longer matches an empty segment. | Routes that relied on it: register a wildcard. |
 | Error responses are always labelled `application/json`. | Custom engine error handlers should set the `Content-Type` before they render, as `httpz.AbortWithJsonError` does. |
 | `jsoncompressor`: types with a text form (`uuid.UUID`, `net.IP`, `netip.Addr`) are encoded as strings. | Stored payloads with such fields no longer decode. For `telegram-bot` that includes the callback data of buttons sent before the upgrade. |
