@@ -181,7 +181,7 @@ pnpm install
 SPHERE_SWAGGER=../my-project/swagger/dash/Dash_swagger.json pnpm gen:api
 ```
 
-Keep its git history: newer versions arrive with a `git merge`, as its `docs/UPGRADING.md` explains.
+Keep its git history: newer versions arrive with a `git merge`, as its `docs/UPGRADING.md` explains. It also ships two skills for coding agents, one that adds a page and one that merges a newer version.
 
 ## Development Workflow
 
