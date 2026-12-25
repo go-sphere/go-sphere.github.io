@@ -30,7 +30,7 @@ Configure the zap backend through your `config.json` file:
 
 ### Configuration Options
 
-- `level`: Minimum log level for zap (`debug`, `info`, `warn`, `error`). `log.WithMinLevel` passed to `zapx.NewBackend` overrides it.
+- `level`: Minimum log level for zap (`debug`, `info`, `warn`, `error`). `log.WithMinLevel` passed to `zapx.NewBackend` overrides it. An invalid value means `info`, with a warning on stderr.
 - `console.disable`: Disable console output (default: `false`)
 - `file`: File logging configuration (optional)
   - `file_name`: Log file path. Empty disables the file sink.
@@ -56,7 +56,9 @@ func main() {
 }
 ```
 
-`WithLoggerBackend` installs the backend before start and syncs it after stop. If the backend implements `SlogLogger`, it also becomes the default `log/slog` handler.
+`WithLoggerBackend` installs the backend before start and syncs it after stop. If the backend implements `SlogLogger`, as `zapx.Backend` does, it also becomes the default `log/slog` handler: records from libraries that log through `slog` or the standard `log` package are written like your own entries, with the attrs of the request context, and reach every child of a `MultiBackend`. For another backend, install the bridge yourself with `slog.SetDefault(slog.New(log.NewSlogHandler(backend)))`.
+
+The console escapes control characters in a message, so a line break in logged input cannot forge an entry. A message is therefore always one line; log multi-line text as a field or read it in the JSON file.
 
 `WithLoggerBackend` is the only logger option on `boot`; construct the backend explicitly as above.
 
@@ -196,7 +198,7 @@ logs := logbuffer.New(1024)
 log.InitWithBackends(zapx.NewBackend(conf.Log), logs)
 ```
 
-`Buffer.Subscribe` returns the backfill after a cursor atomically with the live channel, so there is no gap between history and live delivery; `History` reads older entries. A cursor that fell out of the ring (`Truncated`) or entries dropped for a slow subscriber (`Dropped`) are reported explicitly instead of being lost silently. Sequence numbers restart at 1 on process restart, so pair a resume cursor with `Buffer.ID()` and treat a changed ID as a reset. The standard layout uses it for the dashboard log tail.
+`Buffer.Subscribe` returns the backfill after a cursor atomically with the live channel, so there is no gap between history and live delivery; `History` reads older entries. A cursor that fell out of the ring (`Truncated`) or entries dropped for a slow subscriber (`Dropped`) are reported explicitly instead of being lost silently. Sequence numbers restart at 1 on process restart, so pair a resume cursor with `Buffer.ID()` and treat a changed ID as a reset. A message or attribute value over 8 KiB is cut there, because requests decide how long a path or a `User-Agent` is. The standard layout uses it for the dashboard log tail.
 
 ## Related
 

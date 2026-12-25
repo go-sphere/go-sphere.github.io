@@ -57,6 +57,8 @@ Check these by hand:
 | `task.Group.Start` and `boot.Application.Start` no longer stop the tasks. | Code that runs a group itself: call `Stop` after `Start`, or use `boot.Run`, which needs no change. |
 | `DelAll` on `cache/redis` returns `cache.ErrNotSupported`; it used to run `FLUSHDB`. | Wrap the cache in `nscache`, whose `DelAll` clears one namespace, or call `FlushDB` to clear the database on purpose. |
 | Access log entries are Error for a 5xx and Info otherwise, and carry the handler's error as `error`. | Alerts on Error-level access entries: a 404 or 401 no longer raises one, a 500 rendered by `httpz.WithJson` now does. A request whose client disconnected is Info. |
+| `slog` records go through the whole log backend: every child of a `MultiBackend`, with `request_id` and the other request attrs. | A log view on `logbuffer` now shows what libraries log through `slog`. Remove a hand-written `slog` bridge and use `log.NewSlogHandler(backend)`. |
+| `logbuffer` cuts a message or value at 8 KiB, and the zapx console prints a line break in a message as `\n`. | Multi-line messages on the console are one line. The JSON file is unchanged and complete. |
 | `ratelimiter.NewRateLimiterByClientIP` counts an IPv6 /64 as one client. | Users who share a /64 share the limit. Use `ratelimiter.NewRateLimiter` for another key. |
 | `auth.NewAuthMiddleware` keeps the status of a parser or loader error (500, 403, 429). | Clients or tests that expect 401 for all of them. |
 | Failed uploads caused by the client (a broken body, an invalid file name) answer 400 instead of 500. `FormFile` and `MultipartForm` errors do too. | Alerts and tests on those statuses. |
