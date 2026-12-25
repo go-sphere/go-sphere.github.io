@@ -59,7 +59,8 @@ Check these by hand:
 | Access log entries are Error for a 5xx and Info otherwise, and carry the handler's error as `error`. | Alerts on Error-level access entries: a 404 or 401 no longer raises one, a 500 rendered by `httpz.WithJson` now does. |
 | `auth.NewAuthMiddleware` keeps the status of a parser or loader error (500, 403, 429). | Clients or tests that expect 401 for all of them. |
 | Failed uploads caused by the client (a broken body, an invalid file name) answer 400 instead of 500. `FormFile` and `MultipartForm` errors do too. | Alerts and tests on those statuses. |
-| `fileserver.NewCDNAdapter` rejects a `PutBase` that is not an absolute http(s) URL. | Configs with a relative base such as `/files`: use the full URL. |
+| `fileserver.NewCDNAdapter` checks `PutBase` like `GetBase`: an absolute http(s) URL, or a path such as `/files`. | A base such as `files`, without the leading slash, or one with a query. |
+| `ExtractKeyFromURL` strips a path base, so `/files/a.png` gives `a.png`. Up to v0.0.7 it gave `files/a.png`. | Projects with a base such as `/files`: look for stored keys that begin with the base path. |
 | CORS with `"*"` always answers `*`, and preflight-only headers go on preflight responses only. | Clients that relied on an origin being echoed: list the origins without `"*"`. |
 | `echox`: `/users/:id` no longer matches `/users/1/posts`. `echox` and `ginx`: a parameter no longer matches an empty segment. | Routes that relied on it: register a wildcard. |
 | Error responses are always labelled `application/json`. | Custom engine error handlers should set the `Content-Type` before they render, as `httpz.AbortWithJsonError` does. |
@@ -248,7 +249,7 @@ New in v0.0.6: `WithMaxBodySize(n)` on all five adapters, `httpx.ResponseHeaderE
 | Change | What to do |
 | --- | --- |
 | `logbuffer`: `Entry.Attrs` snapshots non-scalar, non-time, non-error values as `json.RawMessage` (or text when unencodable) instead of holding live caller maps/slices/structs. | Update code that type-asserted maps, slices, or structs in `Entry.Attrs` to decode the raw JSON. |
-| `urlhandler.NewHandler` requires an absolute `http` or `https` base with a host (`qiniu` with empty/relative `PublicBase` and `fileserver` with relative `GetBase` fail at construction). | Configure an absolute `http://` or `https://` base URL. |
+| `urlhandler.NewHandler` requires an absolute `http` or `https` base with a host (`qiniu` with empty/relative `PublicBase` and `fileserver` with relative `GetBase` fail at construction). | Configure an absolute `http://` or `https://` base URL. From v0.1.0 `fileserver` accepts a path such as `/files` again. |
 | `s3.GenerateUploadAuth` signs a `Content-Type` derived from the file extension into the presigned PUT and returns it in `UploadAuthorization.Headers` (`application/octet-stream` for active content or unknown extensions). | Send the headers returned in `UploadAuthorization.Headers` with the PUT request or S3 returns 403. |
 | Removed unused exported identifiers: `cache.IsZero`, `log.Field`, `cache/redis.ErrorType`, `mq/memory.ErrNoMessage`, and `captcha.VerificationStorage`. | Replace `log.Field` with `log.Attr` (or `slog.Attr`) and remove any references to the other removed symbols. |
 | `qiniu` makes every SDK call (region query, upload, management, download) over https instead of the SDK's plaintext default. | If your hosts are reachable only over http, set an explicit `http://` UC host with the SDK's `SetUcHosts`. |

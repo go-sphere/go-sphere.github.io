@@ -39,7 +39,7 @@ A constructor that opens a client/DB closes it; a constructor that receives one 
 
 ## Storage
 
-Drivers: `local`, `s3`, `qiniu`, `kvcache`. `fileserver` is an HTTP adapter with one-time upload tokens stored under `sphere-upload-token:` in its injected `cache.ByteCache`, not an S3 driver. Its `PutBase` and `GetBase` are absolute http(s) URLs.
+Drivers: `local`, `s3`, `qiniu`, `kvcache`. `fileserver` is an HTTP adapter with one-time upload tokens stored under `sphere-upload-token:` in its injected `cache.ByteCache`, not an S3 driver. Its `PutBase` and `GetBase` are absolute http(s) URLs, or paths such as `/files` when pages load them from the same origin.
 
 Every driver runs `storage.NormalizeKey` first. Persist the key `UploadFile` returns. `DeleteFile` succeeds when the object is already gone. Downloads are served as attachments by default, and need no token: anyone who knows a key can read the object. Put middleware on the route, or keep private objects elsewhere, if that is not acceptable.
 
