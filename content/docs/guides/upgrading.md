@@ -53,7 +53,7 @@ Check these by hand:
 | `ginx` and `hertzx`: `ClientIP` ignores `X-Forwarded-For` and `X-Real-IP` until `WithTrustedProxies` is set, as on the other adapters. | Services behind a reverse proxy. Pass `WithTrustedProxies` with the proxy's address, or every request reports the proxy and shares one rate limit. |
 | `confstore`: `provider.NewExpandEnv` expands only `${NAME}` and fails when the variable is not set. | Configs that write `$NAME`: use `${NAME}`. An unset variable used to become an empty string. `$` in passwords and bcrypt hashes is now left alone. |
 | `boot.WithShutdownTimeout` defaults to 10 seconds instead of 30, and a longer value is no longer capped at 30. | Services that did not set it and need longer to drain. The before-stop hooks and `Stop` each get this long. |
-| A task's `Start` context is cancelled after its `Stop` returned, no longer before. | Tasks whose `Stop` waits for a `Start` that only watches its context: that wait now lasts until the shutdown timeout. Let `Stop` end `Start` itself, or return without waiting. |
+| A task's `Start` context is cancelled after its `Stop` returned, no longer before. | Tasks whose `Stop` waits for work that only watches that context: every shutdown then lasts until the timeout and the process exits with an error. See [below](#a-stop-that-waits-for-starts-context). |
 | `task.Group.Start` and `boot.Application.Start` no longer stop the tasks. | Code that runs a group itself: call `Stop` after `Start`, or use `boot.Run`, which needs no change. |
 | `DelAll` on `cache/redis` returns `cache.ErrNotSupported`; it used to run `FLUSHDB`. | Wrap the cache in `nscache`, whose `DelAll` clears one namespace, or call `FlushDB` to clear the database on purpose. |
 | Access log entries are Error for a 5xx and Info otherwise, and carry the handler's error as `error`. | Alerts on Error-level access entries: a 404 or 401 no longer raises one, a 500 rendered by `httpz.WithJson` now does. A request whose client disconnected is Info. |
@@ -74,6 +74,39 @@ Check these by hand:
 | `jsoncompressor`: types with a text form (`uuid.UUID`, `net.IP`, `netip.Addr`) are encoded as strings. | Stored payloads with such fields no longer decode. For `telegram-bot` that includes the callback data of buttons sent before the upgrade. |
 
 New, and opt-in: `httpz.WithErrorPolicy`, `httpz.WithStreamShutdown` (an open SSE stream no longer holds up a shutdown, see [Server Streaming](/docs/guides/server-streaming#operations-and-testing)), `boot.RunContext`, `server/middleware/deadline`, `logger.WithoutQuery` and `logger.WithQueryKeys`, `httpx.ServeContent`, and `Range` downloads in `storage/fileserver`.
+
+### A Stop that waits for Start's context
+
+Look at every task whose `Stop` waits on a channel or a `WaitGroup`, and check what ends the goroutine it waits for. If only `Start`'s context does, `Stop` and the context now wait for each other, and the log says `context deadline exceeded` for that task:
+
+```go
+func (q *Queue) Start(ctx context.Context) error {
+    go q.run(ctx) // returns when ctx ends, then closes q.done
+    return nil
+}
+
+func (q *Queue) Stop(ctx context.Context) error {
+    select {
+    case <-q.done: // never closed: ctx is cancelled after Stop
+        return nil
+    case <-ctx.Done():
+        return ctx.Err()
+    }
+}
+```
+
+In the last stage, let `Start` block and leave the waiting to the group, which cancels the context after `Stop` and then waits for `Start` within the same timeout:
+
+```go
+func (q *Queue) Start(ctx context.Context) error {
+    q.run(ctx)
+    return nil
+}
+
+func (q *Queue) Stop(context.Context) error { return nil }
+```
+
+In an earlier stage `Start` has to return, so keep the goroutine and give it a stop signal of its own, which `Stop` sends before it waits.
 
 ## sphere v0.0.6 and httpx v0.0.5
 
@@ -266,6 +299,7 @@ New in v0.0.6: `WithMaxBodySize(n)` on all five adapters, `httpx.ResponseHeaderE
 | `httpz.WithSSE`: a `send` made after the producer function returned blocks until teardown and returns the cancellation cause; a failure before the first frame is written cancels the producer. | Do not call `send` from goroutines that outlive the producer function. |
 | `logbuffer` stores error attrs, including preset ones, as their message; `log.*Context` helpers add attrs from `ContextWithAttrs`. | Nothing; JSON entries show error text instead of `{}`. |
 | `logger.Log` records the status `httpz.ErrorStatus` resolves, so the engine must install `httpz.AbortWithJsonError` (templates already do). | Install it via `stdx.WithErrorHandler`. |
+| The messages of the `authorizer` errors are English: a request without a token answers `authentication credentials not provided` instead of `没有提供有效的认证信息`. | Clients that show the message of a 401 or 403 to users, and tests that compare it. For other text, match `authorizer.TokenNotFoundError`, `NeedLoginError`, `PermissionError` and `MissingUIDError` with `errors.Is` in a custom error parser. |
 | `httpz.ParseError` maps `context.DeadlineExceeded` to 504. | Custom parsers must fall back to `httpz.ParseError`. |
 
 New and opt-in: `stack.Apply` (engine-level Tracing, Metrics, RequestID, access Log, Recovery in a fixed order), `ops.NewServer` (`/healthz` and optional pprof on a separate listener) and the OpenTelemetry `telemetry` middleware.
