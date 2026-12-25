@@ -65,6 +65,7 @@ Check these by hand:
 | `fileserver.NewCDNAdapter` checks `PutBase` like `GetBase`: an absolute http(s) URL, or a path such as `/files`. | A base such as `files`, without the leading slash, or one with a query. |
 | `ExtractKeyFromURL` strips a path base, so `/files/a.png` gives `a.png`. Up to v0.0.7 it gave `files/a.png`. | Projects with a base such as `/files`: look for stored keys that begin with the base path. |
 | `httpz.MatchOperation` panics when an operation is not in the endpoints it is given. It never matched before, so the rate limit or auth it selects did not run. | A panic at startup names the operation: pass the endpoints of the service it belongs to. |
+| `idgenerator` waits for the clock after a burst of about 6000 IDs, so that a quick restart with the same `WORKER_ID` does not repeat IDs. | Bulk jobs that generate many IDs at once: 100,000 take about 1.7 seconds. The sustained rate is unchanged. |
 | `httpz.WithFormFileReader` limits a chunked upload while reading it, so the whole body may be at most 1 MiB larger than `WithFormMaxSize`. | Forms that send more than 1 MiB of other fields next to the file: raise `WithFormMaxSize`. |
 | CORS with `"*"` always answers `*`, and preflight-only headers go on preflight responses only. | Clients that relied on an origin being echoed: list the origins without `"*"`. |
 | CORS with credentials rejects a wildcard that ends the host, such as `https://example.*` or `http://192.168.1.*:3000`. | `cors.NewCORS` returns an error at startup: list the origins. |
