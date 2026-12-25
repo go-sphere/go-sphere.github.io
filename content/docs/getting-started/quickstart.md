@@ -14,7 +14,7 @@ What you build:
 
 - Go 1.27+
 - Docker + Docker Compose  (Optional)
-- Node.js + npm (for TypeScript clients)
+- Node.js 24+ and pnpm (only for the admin dashboard)
 
 ## Install Tooling
 
@@ -170,14 +170,18 @@ Serve Swagger UI:
 make run/swag
 ```
 
-### 7. Generate TypeScript Client (Optional)
+### 7. Add a Frontend (Optional)
 
-Generate a typed client from Swagger for frontend integration:
+A Go project contains no TypeScript. A frontend generates its own client from the Swagger files that `make gen/docs` writes to `swagger/`, with any OpenAPI generator.
+
+For an admin UI, clone [sphere-dashboard](https://github.com/go-sphere/sphere-dashboard) beside the project as `../sphere-dashboard`. It has a generator, and `SPHERE_SWAGGER` tells it where the Swagger file is:
 ```bash
-make gen/dts
+cd ../sphere-dashboard
+pnpm install
+SPHERE_SWAGGER=../my-project/swagger/dash/Dash_swagger.json pnpm gen:api
 ```
 
-For an admin UI, clone [sphere-dashboard](https://github.com/go-sphere/sphere-dashboard) beside the project as `../sphere-dashboard`. `make gen/dts` then updates its client as well.
+Keep its git history: newer versions arrive with a `git merge`, as its `docs/UPGRADING.md` explains.
 
 ## Development Workflow
 
@@ -185,6 +189,6 @@ For an admin UI, clone [sphere-dashboard](https://github.com/go-sphere/sphere-da
 2. **API Contract**: Create `.proto` files → `make gen/proto` → `make gen/docs`  
 3. **Business Logic**: Implement service methods in `internal/service/**`
 4. **Wire and Run**: `make gen/wire` → `make run`
-5. **Client SDKs**: `make gen/dts` for TypeScript clients
+5. **Frontend**: regenerate its client from `swagger/`, in `sphere-dashboard` with `pnpm gen:api`
 
 The CLI is only used at project boundaries. It creates a project, lists templates, and can generate small service skeletons. It does not replace the Makefile, Buf, Go commands, Docker, or deployment tooling.

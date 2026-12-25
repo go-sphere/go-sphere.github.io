@@ -39,7 +39,7 @@ Official templates choose a default stack to make new projects immediately usefu
 - `httpx` HTTP handlers with a net/http (`stdx`) adapter by default;
 - Ent or Bun for persistence;
 - [Silk](https://github.com/wireinject/silk) (a lightweight drop-in alternative to Wire) for dependency injection;
-- Swagger/OpenAPI and TypeScript client generation;
+- Swagger/OpenAPI generation;
 - Makefile targets for local workflow.
 
 These are defaults. They are not the framework boundary. A Sphere project should be able to replace the ORM, HTTP router, deployment flow, or generated-client pipeline without rewriting its core service contracts.

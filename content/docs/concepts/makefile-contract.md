@@ -25,10 +25,9 @@ All Go repositories provide the dependency, formatting, test, lint, and check ta
 | `make gen/db` | Generate persistence code for the template's selected ORM. |
 | `make gen/deps` | Refresh Buf dependencies (`buf dep update` and `buf dep prune`) in `buf.lock`. |
 | `make gen/proto` | Run Protobuf generation and Sphere protoc plugins. |
-| `make gen/docs` | Generate Swagger/OpenAPI documentation. |
+| `make gen/docs` | Generate Swagger/OpenAPI documentation. A frontend generates its own client from it. |
 | `make gen/wire` | Generate dependency injection wiring with Silk (Wire-compatible). |
 | `make gen/all` | Clean and regenerate the full generated surface. |
-| `make gen/dts` | Generate TypeScript clients when the template supports it, and update the client of the dashboard in `DASH_DIR` when it exists. |
 | `make build/assets` | Build the dashboard in `DASH_DIR` and copy it into `assets/dash` (layouts with a dashboard API). `make build GO_TAGS=embed_dash` then embeds it in the binary. |
 | `make codegen-check` | Compare generated `api/**` files against the tracked `codegen.sha256` baseline (layouts with `codegen.sha256`). |
 | `make codegen-baseline` | Record current generated `api/**` digests in `codegen.sha256` (layouts with `codegen.sha256`). |

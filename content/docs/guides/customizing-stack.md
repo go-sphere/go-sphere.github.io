@@ -41,7 +41,7 @@ If you replace Silk, update:
 
 ### Documentation and Clients
 
-Swagger/OpenAPI and TypeScript client generation are template features. You can keep them, replace them, or add another OpenAPI pipeline.
+Swagger/OpenAPI generation is a template feature. You can keep it, replace it, or add another OpenAPI pipeline. Clients belong to the frontend that uses them, which generates them from the Swagger files.
 
 The important part is that API documentation can be regenerated from the same source contracts.
 
