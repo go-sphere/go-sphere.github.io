@@ -23,6 +23,71 @@ err := boot.Run(conf, func(c *Conf) (*boot.Application, error) {
 - Constructors such as `infra/redis.NewClient` do not ping. Add `AddBeforeStart` if startup must fail when the backend is down.
 - `task.NewFunc(id, onStart, onStop)` builds a `task.Task` from callbacks for one-off jobs, instead of a dedicated type. A nil callback is a no-op, `Stop` runs `onStop` on every call (make it idempotent), and it does not cancel `Start`'s context — the group does.
 
+### Periodic jobs
+
+A job that runs at a fixed interval is a loop over a ticker:
+
+```go
+cleanup := task.NewFunc("cleanup", func(ctx context.Context) error {
+    ticker := time.NewTicker(time.Hour)
+    defer ticker.Stop()
+    for {
+        select {
+        case <-ctx.Done():
+            return nil
+        case <-ticker.C:
+            if err := removeExpired(ctx); err != nil {
+                log.ErrorContext(ctx, "cleanup failed", log.Err(err))
+            }
+        }
+    }
+}, nil)
+```
+
+- Log the error of a run and go on. Returning it stops the whole application.
+- `Start` blocks here, so put the job in the last stage of `NewStagedApplication`, next to the servers.
+- Runs never overlap, and a run in progress sees its context cancelled at shutdown.
+- Every replica runs the job. For cron expressions, or a job that must run once across replicas, see [Scheduler and MQ](#scheduler-and-mq).
+
+### Background queues
+
+To answer a request before slow work is done, hand the work to a consumer task through a channel:
+
+```go
+type Mailer struct {
+    jobs chan Mail // make(chan Mail, 100)
+}
+
+// Enqueue is called by services. It waits while the queue is full.
+func (m *Mailer) Enqueue(ctx context.Context, mail Mail) error {
+    select {
+    case m.jobs <- mail:
+        return nil
+    case <-ctx.Done():
+        return ctx.Err()
+    }
+}
+
+func (m *Mailer) Identifier() string { return "mailer" }
+
+func (m *Mailer) Start(ctx context.Context) error {
+    for {
+        select {
+        case <-ctx.Done():
+            return nil
+        case mail := <-m.jobs:
+            if err := send(ctx, mail); err != nil {
+                log.ErrorContext(ctx, "send mail", log.Err(err))
+            }
+        }
+    }
+}
+
+func (m *Mailer) Stop(context.Context) error { return nil }
+```
+
+Register it in the last stage too. `Stop` has nothing to do, because the application cancels `Start`'s context; a `Stop` that waited for the loop would [block the shutdown](/docs/guides/upgrading#a-stop-that-waits-for-starts-context). Jobs still in the channel are lost when the process ends. Work that must survive a restart needs a durable queue, such as `scheduler/asynq`, or a table in your database.
+
 ## Cache
 
 `cache.Cache[S]` is CRUD + batch + TTL + `Close`. Drivers: `memory` (ristretto), `mcache`, `redis`, `badgerdb`, `nocache`. `nscache` prefixes keys so several logical caches can share one backend.

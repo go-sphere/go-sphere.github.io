@@ -191,7 +191,56 @@ err := stack.Apply(engine,
 )
 ```
 
-`sphere/server/middleware` ships the same shape for auth, CORS, deadlines, online tracking, rate limiting, selector, and logger. See [Logging](/docs/guides/logging) for the logger layer's composition rules and [Upgrading](/docs/guides/upgrading) if you are migrating middleware written against the old `func(httpx.Context) error` form.
+`sphere/server/middleware` ships the same shape for auth, CORS, deadlines, online tracking, rate limiting, selector, and logger. See [Authentication](/docs/guides/authentication) for the auth and rate limiting layers, [Logging](/docs/guides/logging) for the logger layer's composition rules, and [Upgrading](/docs/guides/upgrading) if you are migrating middleware written against the old `func(httpx.Context) error` form.
+
+### Tracing and metrics
+
+`stack.WithTracing()` and `stack.WithMetrics()` add OpenTelemetry layers in the right place. Sphere only uses the OpenTelemetry API: until your application installs an SDK with an exporter, both record nothing.
+
+```go
+tp := sdktrace.NewTracerProvider(sdktrace.WithBatcher(traceExporter))
+mp := sdkmetric.NewMeterProvider(sdkmetric.WithReader(metricReader))
+otel.SetTracerProvider(tp)
+otel.SetMeterProvider(mp)
+otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(
+    propagation.TraceContext{}, propagation.Baggage{}))
+
+err := stack.Apply(engine, stack.WithLogger(lg), stack.WithTracing(), stack.WithMetrics())
+```
+
+- Install the providers before you build the engine, and call their `Shutdown` in `boot.AddAfterStop`, or the last spans are lost.
+- The metrics are `http.server.request.duration`, labelled with method, status, and route pattern (never the path), and `http.server.active_requests`.
+- Entries logged with the `*Context` functions carry `trace_id` and `span_id`.
+- On a public endpoint, use `stack.WithTracing(telemetry.WithPublicEndpoint())`: the caller's trace is then linked, not continued.
+- Database and outbound HTTP spans need their own instrumentation. It joins the request's trace when you pass the context on.
+
+## Testing
+
+`httpx.AsTestRequester` sends a request through the engine without opening a port. Routing, middleware, binding, and error rendering all run, with every adapter:
+
+```go
+func TestGetUser(t *testing.T) {
+    engine := stdx.New(stdx.WithErrorHandler(httpz.AbortWithJsonError))
+    apiv1.RegisterUserServiceHTTPServer(engine.Group("/"), &fakeUserService{})
+
+    client, ok := httpx.AsTestRequester(engine)
+    if !ok {
+        t.Fatal("engine has no in-process requests")
+    }
+    resp, err := client.Do(httptest.NewRequest(http.MethodGet, "/api/users/1", nil))
+    if err != nil {
+        t.Fatal(err)
+    }
+    defer resp.Body.Close()
+    if resp.StatusCode != http.StatusOK {
+        t.Fatalf("status = %d, want 200", resp.StatusCode)
+    }
+}
+```
+
+- Business rules need no HTTP: call the service method with a context and check what it returns.
+- The final body arrives in one piece. Test streaming and client disconnects over a real connection, see [Server Streaming](/docs/guides/server-streaming#operations-and-testing).
+- For a protected route, sign a token with the same `JwtAuth` and send it in the `Authorization` header.
 
 ## Custom Error Parser
 
@@ -233,5 +282,6 @@ An inner policy replaces an outer one, and its `Debug` counts even when it is fa
 - [API Definitions](/docs/guides/api-definitions)
 - [Server Streaming](/docs/guides/server-streaming)
 - [Error Handling](/docs/guides/error-handling)
+- [Authentication](/docs/guides/authentication)
 - [Customizing the Stack](/docs/guides/customizing-stack)
 - [Upgrading](/docs/guides/upgrading)
