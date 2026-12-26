@@ -111,7 +111,7 @@ message Post {
 }
 ```
 
-The databases do not have the same features. `collation` has no effect on SQLite. `where` has no effect on MySQL and MariaDB, where a unique index with it is refused. A write that breaks a check is a `ConstraintError`.
+The databases do not have the same features. `collation` has no effect on SQLite and PostgreSQL. `where` has no effect on MySQL and MariaDB, where a unique index with it is refused. A write that breaks a check is a `ConstraintError`.
 
 ## Generate the Client
 
@@ -186,7 +186,7 @@ err := client.WithTx(ctx, func(ctx context.Context, tx *db.Client) error {
 }, protent.Retry(3))
 ```
 
-`Retry` runs the function again after a deadlock or a lock timeout, so the function must not do anything outside of the database. `protent.InTx` returns a result, and `tx.OnCommit` runs a function once the changes are kept.
+`Retry` runs the function again after a deadlock, a lock timeout, or a serialization failure, so the function must not do anything outside of the database. `protent.InTx` returns a result, and `tx.OnCommit` runs a function once the changes are kept.
 
 ### Joins and Reports
 
@@ -196,6 +196,8 @@ err := client.WithTx(ctx, func(ctx context.Context, tx *db.Client) error {
 rows, err := protent.QueryAs[apiv1.DaySales](ctx, client, sql.Expr(
 	"SELECT day, SUM(amount) AS amount FROM payments WHERE day >= ? GROUP BY day", from))
 ```
+
+The statement reaches the database as it is, so on PostgreSQL the placeholder is `$1`. The README shows how to write one that runs on every database.
 
 ## Relations
 
@@ -238,7 +240,13 @@ Queries return columns marked `sensitive` like the others. Clear them before a m
 
 ## Databases
 
-MySQL 8, MariaDB and SQLite. The module contains no database driver. MySQL and MariaDB need `parseTime=true` in the DSN for `Timestamp` fields, and SQLite needs foreign keys turned on for `Migrate`.
+MySQL 8, MariaDB, PostgreSQL and SQLite. The module contains no database driver.
+
+- MySQL and MariaDB need `parseTime=true` in the DSN for `Timestamp` fields.
+- SQLite needs foreign keys turned on for `Migrate`.
+- PostgreSQL ends a transaction after any error, also after a `ConstraintError` that the function handles. Later statements and the commit fail. Rows created with an ID of their own do not move its sequence, so set it after an import.
+
+Support for PostgreSQL is not in `v0.1.0-rc.1`. It comes with the next release.
 
 SQL is built by a copy of Ent's `dialect` packages, imported from `github.com/go-sphere/protent/ent`. Its types are not those of `entgo.io/ent`.
 
