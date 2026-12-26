@@ -236,7 +236,7 @@ New in v0.0.6, not migration work: eager-commit SSE streams (`httpz.WithSSEEager
 
 ## Templates and stdx
 
-Official templates (`sphere-layout`, `sphere-simple-layout`, `sphere-bun-layout`, `sphere-telegram-layout`) already apply every change above — including `idgenerator.InitFromEnv`, the `httpz.ParseError` fallback and the engine-level body cap. Existing projects created from older templates still need this page. A template registers its engine like this:
+Official templates (`sphere-layout`, `sphere-simple-layout`, `sphere-orm-layout`, `sphere-telegram-layout`) already apply every change above — including `idgenerator.InitFromEnv`, the `httpz.ParseError` fallback and the engine-level body cap. Existing projects created from older templates still need this page. A template registers its engine like this:
 
 ```go
 engine := stdx.New(

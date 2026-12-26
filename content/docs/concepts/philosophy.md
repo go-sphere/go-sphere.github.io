@@ -37,7 +37,7 @@ Official templates choose a default stack to make new projects immediately usefu
 
 - Buf for Protobuf dependency and generation management;
 - `httpx` HTTP handlers with a net/http (`stdx`) adapter by default;
-- Ent or Bun for persistence;
+- Ent or [protent](/docs/components/protent) for persistence;
 - [Silk](https://github.com/wireinject/silk) (a lightweight drop-in alternative to Wire) for dependency injection;
 - Swagger/OpenAPI generation;
 - Makefile targets for local workflow.

@@ -18,7 +18,7 @@ The default generated HTTP code targets `httpx`. Official templates wrap plain n
 
 ### Persistence Layer
 
-The default layout uses Ent. Other templates can use Bun or a different persistence layer.
+The default layout uses Ent. The `orm` template uses [protent](/docs/components/protent), whose tables are proto3 messages. Other persistence layers work as well.
 
 When replacing persistence, update:
 

@@ -14,4 +14,5 @@ Generated HTTP code targets [`httpx`](https://github.com/go-sphere/httpx). Envel
   {{< card link="protoc-gen-route" title="protoc-gen-route" icon="template" >}}
   {{< card link="protoc-gen-sphere-binding" title="protoc-gen-sphere-binding" icon="document-duplicate" >}}
   {{< card link="protoc-gen-sphere-errors" title="protoc-gen-sphere-errors" icon="variable" >}}
+  {{< card link="protent" title="protent" icon="database" >}}
 {{< /cards >}}
