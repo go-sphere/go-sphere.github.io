@@ -1,0 +1,7 @@
+/* A picture in a README, for the margin of a paragraph. */
+.prose picture { display: block; }
+
+/* For the shortcode "icons". */
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 8px 24px; padding: 0; list-style: none; }
+.prose .icons li + li { margin-top: 0; }
+.icons li { display: flex; align-items: center; gap: 12px; }

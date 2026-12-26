@@ -135,8 +135,9 @@ func TestContentDocsProtoExamplesCompile(t *testing.T) {
 		protoFile string
 	}
 
+	// Not the pages that cmd/sync-docs copies: a README may leave out messages.
 	var cases []snippetCase
-	walkMarkdown(t, "content", func(filePath, text string) {
+	walkMarkdown(t, filepath.Join("content", "docs"), func(filePath, text string) {
 		for _, block := range protobufBlocks(text) {
 			if !isCompleteProtoExample(block.source) {
 				continue

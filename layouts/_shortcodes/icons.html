@@ -1,0 +1,7 @@
+{{- /* For the page about icons of hugo-theme-sphere. The same as in its example site. */ -}}
+<ul class="icons">
+  {{- range resources.Match "icons/*.svg" }}
+  {{- $name := path.BaseName .Name }}
+  <li>{{ partial "icon.html" $name }}<code>{{ $name }}</code></li>
+  {{- end }}
+</ul>

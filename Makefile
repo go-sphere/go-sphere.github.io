@@ -4,7 +4,15 @@ HUGO ?= hugo
 
 .DEFAULT_GOAL := check
 
-.PHONY: deps-update tidy fmt test lint check
+.PHONY: sync serve deps-update tidy fmt test lint check
+
+# Copies the documentation of the repositories next to this one into content/.
+# Run it by hand and commit the result: CI has only this repository.
+sync:
+	$(GO) run ./cmd/sync-docs
+
+serve:
+	$(HUGO) server --disableFastRender
 
 # The module's only dependency is the Hugo theme (github.com/go-sphere/hugo-theme-sphere),
 # which ships no Go packages—so `go mod tidy` would drop it. Use Hugo's module

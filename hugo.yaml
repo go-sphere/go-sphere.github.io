@@ -3,6 +3,9 @@ baseURL: https://go-sphere.github.io/
 locale: en-us
 enableRobotsTXT: true
 enableGitInfo: true
+# The pages of the repositories have the date of their source, not of the sync.
+frontmatter:
+  lastmod: [lastmod, ":git"]
 hasCJKLanguage: true
 
 disableKinds: [taxonomy, term]
@@ -11,6 +14,12 @@ outputs:
   home: [html, llms]
   page: [html]
   section: [html, rss]
+
+# Some READMEs have a <picture>. All content is our own.
+markup:
+  goldmark:
+    renderer:
+      unsafe: true
 
 module:
   imports:
@@ -21,22 +30,21 @@ menus:
     - name: Documentation
       pageRef: /docs
       weight: 1
+    # The repositories below these are in cmd/sync-docs/main.go.
+    - name: Libraries
+      identifier: libraries
+      weight: 2
     - name: Toolchains
       identifier: toolchains
-      weight: 2
+      weight: 3
     - name: Layouts
       identifier: layouts
-      weight: 3
-    - {name: sphere-cli, parent: toolchains, url: "https://github.com/go-sphere/sphere-cli", weight: 10}
-    - {name: protoc-gen-route, parent: toolchains, url: "https://github.com/go-sphere/protoc-gen-route", weight: 11}
-    - {name: protoc-gen-sphere, parent: toolchains, url: "https://github.com/go-sphere/protoc-gen-sphere", weight: 12}
-    - {name: protoc-gen-sphere-binding, parent: toolchains, url: "https://github.com/go-sphere/protoc-gen-sphere-binding", weight: 13}
-    - {name: protoc-gen-sphere-errors, parent: toolchains, url: "https://github.com/go-sphere/protoc-gen-sphere-errors", weight: 14}
-    - {name: protent, parent: toolchains, url: "https://github.com/go-sphere/protent", weight: 15}
-    - {name: sphere-layout, parent: layouts, url: "https://github.com/go-sphere/sphere-layout", weight: 20}
-    - {name: sphere-bun-layout, parent: layouts, url: "https://github.com/go-sphere/sphere-bun-layout", weight: 21}
-    - {name: sphere-simple-layout, parent: layouts, url: "https://github.com/go-sphere/sphere-simple-layout", weight: 22}
-    - {name: sphere-telegram-layout, parent: layouts, url: "https://github.com/go-sphere/sphere-telegram-layout", weight: 23}
+      weight: 4
+    - name: Skills
+      identifier: agent-skills # "skills" is the repository
+      weight: 5
+    - {name: protent, parent: libraries, url: "https://github.com/go-sphere/protent", weight: 90}
+    - {name: sphere-bun-layout, parent: layouts, url: "https://github.com/go-sphere/sphere-bun-layout", weight: 90}
     - name: GitHub
       url: https://github.com/go-sphere
       weight: 90
