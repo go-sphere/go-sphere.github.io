@@ -1,11 +1,11 @@
 title: Sphere
 baseURL: https://go-sphere.github.io/
-
-languageCode: en-us
+locale: en-us
 enableRobotsTXT: true
 enableGitInfo: true
 hasCJKLanguage: true
-enableInlineShortcodes: true
+
+disableKinds: [taxonomy, term]
 
 outputs:
   home: [html, llms]
@@ -14,22 +14,9 @@ outputs:
 
 module:
   imports:
-    - path: github.com/imfing/hextra
+    - path: github.com/go-sphere/hugo-theme-sphere
 
-markup:
-  highlight:
-    noClasses: false
-  goldmark:
-    renderer:
-      unsafe: true
-    extensions:
-      passthrough:
-        delimiters:
-          block: [['\[', '\]'], ['$$', '$$']]
-          inline: [['\(', '\)']]
-        enable: true
-
-menu:
+menus:
   main:
     - name: Documentation
       pageRef: /docs
@@ -37,128 +24,24 @@ menu:
     - name: Toolchains
       identifier: toolchains
       weight: 2
-    - name: Layout
-      identifier: layout
+    - name: Layouts
+      identifier: layouts
       weight: 3
-    - name: sphere-cli ↗
-      parent: toolchains
-      url: https://github.com/go-sphere/sphere-cli
-      weight: 11
-      params:
-        type: link
-        icon: terminal
-    - name: protoc-gen-route ↗
-      parent: toolchains
-      url: https://github.com/go-sphere/protoc-gen-route
-      weight: 20
-      params:
-        type: link
-        icon: terminal
-    - name: protoc-gen-sphere ↗
-      parent: toolchains
-      url: https://github.com/go-sphere/protoc-gen-sphere
-      weight: 21
-      params:
-        type: link
-        icon: terminal
-    - name: protoc-gen-sphere-binding ↗
-      parent: toolchains
-      url: https://github.com/go-sphere/protoc-gen-sphere-binding
-      weight: 22
-      params:
-        type: link
-        icon: terminal
-    - name: protoc-gen-sphere-errors ↗
-      parent: toolchains
-      url: https://github.com/go-sphere/protoc-gen-sphere-errors
-      weight: 23
-      params:
-        type: link
-        icon: terminal
-    - name: sphere-layout ↗
-      parent: layout
-      url: https://github.com/go-sphere/sphere-layout
-      weight: 32
-      params:
-        type: link
-        icon: terminal
-    - name: sphere-bun-layout ↗
-      parent: layout
-      url: https://github.com/go-sphere/sphere-bun-layout
-      weight: 33
-      params:
-        type: link
-        icon: terminal
-    - name: sphere-simple-layout ↗
-      parent: layout
-      url: https://github.com/go-sphere/sphere-simple-layout
-      weight: 34
-      params:
-        type: link
-        icon: terminal
-    - name: sphere-telegram-layout ↗
-      parent: layout
-      url: https://github.com/go-sphere/sphere-telegram-layout
-      weight: 35
-      params:
-        type: link
-        icon: terminal
-    - name: Search
-      weight: 80
-      params:
-        type: search
+    - {name: sphere-cli, parent: toolchains, url: "https://github.com/go-sphere/sphere-cli", weight: 10}
+    - {name: protoc-gen-route, parent: toolchains, url: "https://github.com/go-sphere/protoc-gen-route", weight: 11}
+    - {name: protoc-gen-sphere, parent: toolchains, url: "https://github.com/go-sphere/protoc-gen-sphere", weight: 12}
+    - {name: protoc-gen-sphere-binding, parent: toolchains, url: "https://github.com/go-sphere/protoc-gen-sphere-binding", weight: 13}
+    - {name: protoc-gen-sphere-errors, parent: toolchains, url: "https://github.com/go-sphere/protoc-gen-sphere-errors", weight: 14}
+    - {name: protent, parent: toolchains, url: "https://github.com/go-sphere/protent", weight: 15}
+    - {name: sphere-layout, parent: layouts, url: "https://github.com/go-sphere/sphere-layout", weight: 20}
+    - {name: sphere-orm-layout, parent: layouts, url: "https://github.com/go-sphere/sphere-orm-layout", weight: 21}
+    - {name: sphere-simple-layout, parent: layouts, url: "https://github.com/go-sphere/sphere-simple-layout", weight: 22}
+    - {name: sphere-telegram-layout, parent: layouts, url: "https://github.com/go-sphere/sphere-telegram-layout", weight: 23}
     - name: GitHub
       url: https://github.com/go-sphere
       weight: 90
-      params:
-        icon: github
-
+      params: {icon: github}
 
 params:
-  author:
-    name: Sphere
-    email: ""
-  externalLinkDecoration: true
-  navbar:
-    displayTitle: true
-    displayLogo: true
-    logo:
-      path: images/sphere.png
-      dark: images/sphere.png
-      width: 35
-    width: wide
-  theme:
-    default: system
-    displayToggle: true
-  footer:
-    enable: true
-    displayCopyright: false
-    displayPoweredBy: false
-    width: normal
-  displayUpdatedDate: true
-  dateFormat: "January 2, 2006"
-  search:
-    enable: true
-    type: flexsearch
-    flexsearch:
-      index: content
-      tokenize: forward
-  editURL:
-    enable: true
-    base: "https://github.com/go-sphere/go-sphere.github.io/edit/master/content"
-  blog:
-    list:
-      displayTags: true
-      sortBy: date
-      sortOrder: desc # or "asc"
-      pagerSize: 20
-    article:
-      displayPagination: true
-  toc:
-    displayTags: true
-  highlight:
-    copy:
-      enable: true
-      display: hover
-  page:
-    width: normal
+  description: Thin integration layer for definition-driven Go services.
+  editURL: https://github.com/go-sphere/go-sphere.github.io/edit/master/content

@@ -12,8 +12,8 @@ Generated HTTP code targets [`httpx`](https://github.com/go-sphere/httpx). See [
 <!--more-->
 
 {{< cards >}}
-  {{< card link="getting-started" title="Getting Started" icon="sparkles" >}}
-  {{< card link="concepts" title="Core Concepts" icon="chart-square-bar" >}}
-  {{< card link="components" title="Components & Tools" icon="template" >}}
-  {{< card link="guides" title="Guides" icon="document-duplicate" >}}
+  {{< card link="getting-started" title="Getting Started" icon="rocket" >}}
+  {{< card link="concepts" title="Core Concepts" icon="layers" >}}
+  {{< card link="components" title="Components & Tools" icon="layout-template" >}}
+  {{< card link="guides" title="Guides" icon="book-open" >}}
 {{< /cards >}}

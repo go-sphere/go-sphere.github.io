@@ -6,7 +6,7 @@ HUGO ?= hugo
 
 .PHONY: deps-update tidy fmt test lint check
 
-# The module's only dependency is the Hugo theme (github.com/imfing/hextra),
+# The module's only dependency is the Hugo theme (github.com/go-sphere/hugo-theme-sphere),
 # which ships no Go packages—so `go mod tidy` would drop it. Use Hugo's module
 # commands, which read module.imports from hugo.yaml.
 deps-update:

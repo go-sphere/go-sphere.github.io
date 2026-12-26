@@ -8,6 +8,6 @@ Kick off your first Sphere project.
 <!--more-->
 
 {{< cards >}}
-  {{< card link="quickstart" title="Quick Start" icon="lightning-bolt" >}}
-  {{< card link="workflow" title="Development Workflow" icon="chart-square-bar" >}}
+  {{< card link="quickstart" title="Quick Start" icon="zap" >}}
+  {{< card link="workflow" title="Development Workflow" icon="layers" >}}
 {{< /cards >}}
