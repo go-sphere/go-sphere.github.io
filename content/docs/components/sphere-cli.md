@@ -77,7 +77,7 @@ sphere-cli create --name <project-name> [--module <go-module-name>] [--layout <l
 - `--no-git`: Skip git repository initialization and the initial commit.
 - `--no-deps`: Skip dependency installation (`make init` + `go mod tidy`).
 
-Official layout names are `standard` (the default), `simple`, `orm`, and
+Official layout names are `standard` (the default), `simple`, `bun`, and
 `telegram`. Official and custom Git-backed layouts define `source`, `ref`, and
 `mod`; legacy custom ZIP definitions using `uri`, `mod`, and `path` remain
 compatible but cannot record an exact synchronization baseline.

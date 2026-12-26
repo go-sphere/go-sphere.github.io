@@ -1,0 +1,6 @@
+{
+  "name": "bun",
+  "source": "https://github.com/go-sphere/sphere-bun-layout.git",
+  "ref": "master",
+  "mod": "github.com/go-sphere/sphere-bun-layout"
+}

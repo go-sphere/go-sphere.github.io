@@ -501,62 +501,6 @@ extend google.protobuf.MethodOptions {
   repeated KeyValuePair options = 501319300;
 }
 `,
-		"sphere/protent/protent.proto": `syntax = "proto3";
-
-package sphere.protent;
-
-import "google/protobuf/descriptor.proto";
-
-message Table {
-  string name = 1;
-  repeated Index indexes = 2;
-  repeated Check checks = 3;
-}
-
-message Check {
-  string name = 1;
-  string expr = 2;
-}
-
-message Index {
-  repeated string fields = 1;
-  string name = 3;
-  repeated string desc = 4;
-  string where = 6;
-}
-
-enum AutoTime {
-  AUTO_TIME_UNSPECIFIED = 0;
-  AUTO_TIME_CREATE = 1;
-  AUTO_TIME_UPDATE = 2;
-}
-
-enum OnDelete {
-  ON_DELETE_UNSPECIFIED = 0;
-  ON_DELETE_RESTRICT = 1;
-  ON_DELETE_CASCADE = 2;
-  ON_DELETE_SET_NULL = 3;
-}
-
-message Column {
-  bool unique = 3;
-  bool sensitive = 5;
-  bool required = 6;
-  bool text = 8;
-  AutoTime auto_time = 11;
-  string references = 13;
-  string collation = 15;
-  OnDelete on_delete = 17;
-}
-
-extend google.protobuf.MessageOptions {
-  Table table = 136655400;
-}
-
-extend google.protobuf.FieldOptions {
-  Column column = 136655410;
-}
-`,
 	}
 
 	for path, content := range fixtures {

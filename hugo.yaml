@@ -34,7 +34,7 @@ menus:
     - {name: protoc-gen-sphere-errors, parent: toolchains, url: "https://github.com/go-sphere/protoc-gen-sphere-errors", weight: 14}
     - {name: protent, parent: toolchains, url: "https://github.com/go-sphere/protent", weight: 15}
     - {name: sphere-layout, parent: layouts, url: "https://github.com/go-sphere/sphere-layout", weight: 20}
-    - {name: sphere-orm-layout, parent: layouts, url: "https://github.com/go-sphere/sphere-orm-layout", weight: 21}
+    - {name: sphere-bun-layout, parent: layouts, url: "https://github.com/go-sphere/sphere-bun-layout", weight: 21}
     - {name: sphere-simple-layout, parent: layouts, url: "https://github.com/go-sphere/sphere-simple-layout", weight: 22}
     - {name: sphere-telegram-layout, parent: layouts, url: "https://github.com/go-sphere/sphere-telegram-layout", weight: 23}
     - name: GitHub

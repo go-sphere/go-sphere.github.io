@@ -39,7 +39,7 @@ features:
     text: Use Protobuf as the service contract. Generate transport glue, binding metadata, typed errors, and documentation from the same source.
     link: /docs/concepts/protocol-and-codegen
   - title: Replaceable Defaults
-    text: Official templates pick net/http, Ent or protent, Silk, Buf, and Swagger, but those choices remain visible and replaceable.
+    text: Official templates pick net/http, Ent or Bun, Silk, Buf, and Swagger, but those choices remain visible and replaceable.
     link: /docs/concepts/philosophy
   - title: Makefile Workflow
     text: The CLI creates a project; the generated Makefile owns init, generation, formatting, linting, running, and builds.

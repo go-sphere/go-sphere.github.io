@@ -10,9 +10,9 @@
     "description": "A minimal Protobuf-first service layout without persistence or authentication."
   },
   {
-    "name": "orm",
-    "path": "https://go-sphere.github.io/layout/orm.json",
-    "description": "A compact service layout with tables defined in proto3."
+    "name": "bun",
+    "path": "https://go-sphere.github.io/layout/bun.json",
+    "description": "A compact service layout with Bun persistence."
   },
   {
     "name": "telegram",
