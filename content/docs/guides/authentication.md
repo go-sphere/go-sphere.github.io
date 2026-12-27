@@ -63,7 +63,7 @@ permissions.Allow("viewer", "orders:read")
 orders := private.Group("/", auth.NewPermissionMiddleware[int64]("orders:write", permissions))
 ```
 
-A caller with none of the allowed roles gets a 403. Names are compared exactly, there are no wildcards, and anything not allowed is denied. The roles come from the token, so a role you take away still works until that token expires.
+A caller with none of the allowed roles gets a 403. Names are compared exactly, there are no wildcards, and anything not allowed is denied. The roles come from the claims. With `JwtAuth` as the parser those are the roles at login, so a role you take away still works until the token expires; [Refresh and log out](#refresh-and-log-out) shows how to end it at once.
 
 The ACL must not change while requests are served. For permissions that change at run time, implement `auth.AccessControl` yourself; it has one method, `IsAllowed(role, resource string) bool`.
 
@@ -116,25 +116,29 @@ authMiddleware := auth.NewAuthMiddleware(tokens,
         if header := ctx.Header(auth.AuthorizationHeader); header != "" {
             return header, nil
         }
+        if ctx.Method() != http.MethodGet {
+            return "", nil // no token: 401
+        }
         if token, err := ctx.Cookie("auth_token"); err == nil {
             return token, nil
         }
-        return "", nil // no token: 401
+        return "", nil
     }),
     auth.WithPrefixTransform(auth.AuthorizationPrefixBearer))
 ```
 
-When only the cookie matters, `auth.WithCookieLoader("auth_token")` is enough. Set the cookie at login with `HttpOnly`, `SameSite=Lax`, and `Secure` behind TLS. `Lax` keeps other sites from sending it with a `POST`, but not with a link, so a `GET` must not change anything.
+Set the cookie at login with `HttpOnly`, `SameSite=Lax`, and `Secure` behind TLS. `Lax` keeps other sites from sending it with a `POST`, but another subdomain counts as the same site, which is why the loader reads it for `GET` only. A link from any site sends it too, so a `GET` must not change anything.
 
 ### Refresh and log out
 
-A JWT is valid until it expires, and the server cannot take it back. The dashboard in the templates therefore uses two tokens:
+A JWT alone is valid until it expires. The dashboard in the templates uses two tokens and a session row in the database, whose key is the ID of the access token:
 
-| Token | Lifetime | Holds | Can be revoked |
-| --- | --- | --- | --- |
-| Access | 1 hour | User ID and roles | No |
-| Refresh | 24 hours | ID and key of a session row in the database | Yes, through the row |
+| Token | Lifetime | Holds |
+| --- | --- | --- |
+| Access | 1 hour | User ID, roles, and the key of the session |
+| Refresh | 24 hours | ID and key of the session |
 
+- Both end with the row. The auth middleware gets `Service.Authenticate` as its parser instead of `JwtAuth`: it checks the row and replaces the roles in the claims by the current ones, for two queries on each request. Without it, a deleted admin could go on for up to an hour, and create another account meanwhile.
 - Sign them with different secrets, or a refresh token passes as an access token whose user ID is the session ID.
 - Each refresh revokes the old session and creates a new one. Do it with a conditional update, so that only one of two concurrent refreshes succeeds.
 - Log out on the server. Scripts cannot delete an `HttpOnly` cookie, so a client that only forgets its token stays logged in. The endpoint deletes the cookie and revokes the session.
