@@ -59,7 +59,7 @@ Notes
 - Client-streaming and bidirectional methods are skipped with a warning. On a server stream, `response_body` is ignored because each event carries the whole reply message.
 - GET, HEAD, DELETE, and OPTIONS never emit `BindJSON` and disallow `BINDING_LOCATION_FORM`. If a proto still declares `body` on those methods, the plugin warns (or fails with `fail_on_warn`) and generates the handler without a body bind.
 - Custom verbs: a `:verb` suffix on the last path segment (e.g. `post: "/v1/reports:generate"`) stays a literal part of the route; only a segment-leading `:` is treated as a path parameter.
-- `QUERY`, `URI`, and `HEADER` accept only proto scalar and `enum` fields (`repeated` scalar/`enum` on `QUERY`/`HEADER`). A `map`, `bytes`, or any `message` field — including `Timestamp`, `Duration`, and `wrapperspb.*Value` — fails generation unless bound to `JSON` (or `FORM` for `bytes`/files on `POST`/`PUT`/`PATCH`).
+- `QUERY`, `URI`, and `HEADER` accept only proto scalar and `enum` fields (`repeated` scalar/`enum` on `QUERY`/`HEADER`). A `map`, `bytes`, or any `message` field — including `Timestamp`, `Duration`, and `wrapperspb.*Value` — fails generation unless bound to `JSON`. `FORM` accepts `bytes` as well as scalars and enums; an uploaded file is read with `ctx.FormFile`, not from the field.
 - A real `oneof` anywhere in an HTTP request message (directly or in a nested message) fails generation; use proto3 `optional` fields instead.
 - Proto3 `optional` fields are documented as `required=false` in Swagger unless `(buf.validate.field).required = true` overrides it.
 - Pair with [`protoc-gen-sphere-binding`](https://github.com/go-sphere/protoc-gen-sphere-binding) to inject binding tags into generated structs.

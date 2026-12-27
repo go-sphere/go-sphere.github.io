@@ -69,7 +69,7 @@ The plugin supports the following binding locations through the `sphere.binding.
 - `BINDING_LOCATION_FORM`: Fields bound to form data (adds `form` tag, removes `json` tag)
 - `BINDING_LOCATION_UNSPECIFIED`: Not set explicitly; the field inherits the message-level `default_location`
 
-`QUERY`, `URI`, and `HEADER` accept only proto scalar and `enum` fields (`repeated` scalar/`enum` on `QUERY`/`HEADER`). Annotating a `map`, `bytes`, or any `message` field — including `Timestamp`, `Duration`, and `wrapperspb.*Value` — with one of these locations fails generation unless bound to `JSON`. `JSON` and `FORM` accept any type; `FORM` can also carry `bytes`/files (note `protoc-gen-sphere` rejects `FORM` on `GET`, `HEAD`, `DELETE`, and `OPTIONS`).
+`QUERY`, `URI`, and `HEADER` accept only proto scalar and `enum` fields (`repeated` scalar/`enum` on `QUERY`/`HEADER`). Annotating a `map`, `bytes`, or any `message` field — including `Timestamp`, `Duration`, and `wrapperspb.*Value` — with one of these locations fails generation unless bound to `JSON`. `JSON` accepts any type. `FORM` accepts `bytes` as well as scalars and enums, but no `map` or `message` field; an uploaded file is read with `ctx.FormFile`, not from the field (note `protoc-gen-sphere` rejects `FORM` on `GET`, `HEAD`, `DELETE`, and `OPTIONS`).
 
 ## Proto Definition Example
 
