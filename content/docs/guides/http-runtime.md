@@ -10,7 +10,8 @@ Generated HTTP code talks to [`httpx`](https://github.com/go-sphere/httpx), not 
 | Layer | Package | Role |
 | --- | --- | --- |
 | Router contract | `github.com/go-sphere/httpx` | `Engine`, `Router`, `Handler`, `Middleware`, `Context`, `Streamer` |
-| Adapters | `httpx/stdx`, `httpx/ginx`, `httpx/fiberx`, `httpx/echox`, `httpx/hertzx` | `stdx` is plain `net/http`; the rest wrap a concrete framework |
+| Adapter | `github.com/go-sphere/httpx/stdx` | Plain `net/http`, and the only supported adapter |
+| Framework adapters | `github.com/go-sphere/x/ginx`, `x/fiberx`, `x/echox`, `x/hertzx` | Wrap a concrete framework; a module each, without tags, and not actively maintained |
 | Responses | `github.com/go-sphere/sphere/server/httpz` | `WithJson`, `WithSSE`, `DataResponse`, `ErrorResponse`, `SSEStream` |
 | Middleware | `sphere/server/middleware/*` | Auth, CORS, online, rate limiter, selector |
 
@@ -143,7 +144,7 @@ engine := stdx.New(engineOpts...)
 
 File-upload servers call `opts.WithUploadDefaults()`, which raises zero defaults to `5m` (`read_timeout_seconds`) and `64 MiB` (`max_body_bytes`).
 
-`stdx.WithAddr(addr)` is enough when you do not need custom timeouts or server settings. Replace `stdx` with `ginx`, `fiberx`, `echox`, or `hertzx` without changing generated service interfaces. Keep:
+`stdx.WithAddr(addr)` is enough when you do not need custom timeouts or server settings. To run on Gin, Fiber, Echo, or Hertz instead, take the [adapter from `x`](https://github.com/go-sphere/x/blob/master/docs/httpx-adapters.md); generated service interfaces do not change. Keep:
 
 - generated `Register*HTTPServer(route httpx.Router, srv ...)`
 - binding tags from `sphere.binding`
@@ -151,10 +152,10 @@ File-upload servers call `opts.WithUploadDefaults()`, which raises zero defaults
 
 ## Limits, Timeouts, and Trusted Proxies
 
-- **Engine body cap (`WithMaxBodySize`)**: Available on all five `httpx` adapters (`stdx`, `ginx`, `fiberx`, `echox`, `hertzx`), limiting request bodies on every route to `n` bytes (`n <= 0` disables). Requests declaring a larger `Content-Length` fail before route middleware runs, and streaming bodies passing `n` fail on read with `*http.MaxBytesError`. `httpx.ParseError`, `httpz.ParseError`, and `WrapBindError` classify `*http.MaxBytesError` as HTTP `413`.
+- **Engine body cap (`WithMaxBodySize`)**: Available on `stdx` and the framework adapters, limiting request bodies on every route to `n` bytes (`n <= 0` disables). Requests declaring a larger `Content-Length` fail before route middleware runs, and streaming bodies passing `n` fail on read with `*http.MaxBytesError`. `httpx.ParseError`, `httpz.ParseError`, and `WrapBindError` classify `*http.MaxBytesError` as HTTP `413`.
 - **Route or group body cap (`httpx.LimitBody`)**: A middleware that tightens the engine cap on one scope and cannot raise it. When one route takes large uploads, size `WithMaxBodySize` for that route and register `httpx.LimitBody(1 << 20)` on the groups that only take JSON. On `fiberx` and `hertzx` the body is already buffered when the middleware runs.
 - **Outbound requests to user-supplied URLs (`netguard.DenyPrivate`)**: Not a middleware, because it guards the requests your service sends, such as webhooks. Set it as the `Control` of the client's `net.Dialer` and clear the transport's `Proxy`; a connection to a loopback, private or otherwise non-public address then fails with `netguard.ErrPrivateAddress`, also when it is reached through a redirect or DNS rebinding. See the `utils/netguard` package documentation.
-- **Trusted proxies (`WithTrustedProxies`)**: Configures trusted proxy IPs or CIDRs for `ctx.ClientIP()` across all five adapters. An engine the adapter creates ignores forwarding headers until `WithTrustedProxies` is set, so behind a reverse proxy every request reports the proxy's address without it. An engine passed through `WithEngine` keeps its own policy, and a plain gin or hertz engine trusts every peer. Invalid entries panic at construction time, so templates validate `trusted_proxies` via `Options.Validate()` during config load.
+- **Trusted proxies (`WithTrustedProxies`)**: Configures trusted proxy IPs or CIDRs for `ctx.ClientIP()` on every adapter. An engine the adapter creates ignores forwarding headers until `WithTrustedProxies` is set, so behind a reverse proxy every request reports the proxy's address without it. An engine passed through `WithEngine` keeps its own policy, and a plain gin or hertz engine trusts every peer. Invalid entries panic at construction time, so templates validate `trusted_proxies` via `Options.Validate()` during config load.
 - **File upload cap (`fileserver.WithMaxUploadSize`)**: Caps `PUT` upload bodies on `fileserver.RegisterFileUploader`. A declared `Content-Length` above `n` responds `413` before spending the one-time upload token; a streaming/chunked body exceeding `n` deletes any partial object and responds `413` with the token spent. Uploads are unbounded by default (`n <= 0`).
 
 ## Middleware
@@ -177,7 +178,7 @@ Returning without calling `next` stops the chain (there is no `Abort` bookkeepin
 Where a layer runs:
 
 - A route's chain is resolved when the route is registered. A late `engine.Use` reaches the routes an existing group registers afterwards; routes already registered keep the chain they were registered with.
-- `Use` layers always run inside anything mounted with the adapter's `UseNative` (`ginx`, `echox`, `fiberx`, `hertzx`), whatever the registration order. `stdx` has no `UseNative`, because net/http has no native middleware type beyond the one `AdaptStdMiddleware` already takes.
+- `Use` layers always run inside anything mounted with the `UseNative` of a framework adapter, whatever the registration order. `stdx` has no `UseNative`, because net/http has no native middleware type beyond the one `AdaptStdMiddleware` already takes.
 - An engine-scope chain also covers paths no route matched (404/405), so access logging, panic recovery, and CORS see them; a group's chain never does, because a 404 belongs to no group.
 - `ctx.SetContext` values set below stay visible to the layers above after `next` returns.
 

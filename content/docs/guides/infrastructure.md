@@ -3,7 +3,7 @@ title: Cache, Storage, Boot
 weight: 46
 ---
 
-Sphere ships small interfaces and default adapters for cache, object storage, and process lifecycle; messaging, scheduling, and search are in the separate `x` module. All of them are optional. Generated HTTP code does not depend on them.
+Sphere ships small interfaces and default adapters for cache, object storage, and process lifecycle; messaging, scheduling, and search are separate modules in `x`. All of them are optional. Generated HTTP code does not depend on them.
 
 ## Boot and tasks
 
@@ -112,7 +112,7 @@ Every driver runs `storage.NormalizeKey` first. Persist the key `UploadFile` ret
 
 ## Scheduler and MQ
 
-Both live in the `github.com/go-sphere/x` module, outside `sphere`. Its APIs may still change, and it has no tags: `go get` records a commit.
+Both live in `github.com/go-sphere/x`, outside `sphere`, as the modules `x/mq` and `x/scheduler`. Their APIs may still change, and they have no tags: `go get` records a commit.
 
 `scheduler/cron` and `scheduler/asynq` implement `task.Task`. `Start` blocks until `Stop` or the end of its context and does **not** drain; `Stop` is the cleanup half. For `scheduler/asynq`, `Stop` stops the server's processor first (no new tasks are pulled), then shuts cron down, then drains the server. A panic in any of those steps is returned from `Stop` (the remaining steps still run) and leaves the scheduler unclosed, so treat the injected Redis client as still in use. If the `Stop` context expires first, the drain continues in the background: close the Redis client only after `Stop` returns nil or `Close` returns. Periodic jobs are not coordinated across processes — run one replica, or make handlers idempotent.
 
@@ -120,7 +120,7 @@ Both live in the `github.com/go-sphere/x` module, outside `sphere`. Its APIs may
 
 ## Search
 
-The `github.com/go-sphere/x` module (outside `sphere`) provides `search`, a typed `search.Searcher[T]` interface (`Index`, `Delete`, `Search`), backed by `search/meilisearch`. `Params.Filter` is passed through verbatim in Meilisearch filter syntax, and `Result.Total` is an estimate (`EstimatedTotalHits`, clamped by `pagination.maxTotalHits`, `1000` by default) — paginate until a page returns fewer hits than requested rather than relying on `Total`.
+The `github.com/go-sphere/x/search` module (outside `sphere`) provides `search`, a typed `search.Searcher[T]` interface (`Index`, `Delete`, `Search`), backed by `search/meilisearch`. `Params.Filter` is passed through verbatim in Meilisearch filter syntax, and `Result.Total` is an estimate (`EstimatedTotalHits`, clamped by `pagination.maxTotalHits`, `1000` by default) — paginate until a page returns fewer hits than requested rather than relying on `Total`.
 
 ## Related
 

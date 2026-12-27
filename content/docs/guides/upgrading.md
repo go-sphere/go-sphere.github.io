@@ -14,19 +14,20 @@ Newest release first; to skip several versions, read them from the bottom up:
 The suite is released together as v0.1.0. From here on a breaking change, a behaviour change included, waits for the next minor version; a patch release holds only fixes and additions. `x` makes no such promise.
 
 ```bash
+go mod edit -droprequire github.com/go-sphere/httpx/stdx  # now a package of httpx
 go get github.com/go-sphere/sphere@v0.1.0 github.com/go-sphere/confstore@v0.1.0 \
-  github.com/go-sphere/httpx@v0.1.0 github.com/go-sphere/httpx/stdx@v0.1.0
+  github.com/go-sphere/httpx@v0.1.0
 # then fix the imports listed below, add x if you need it, and run:
 go mod tidy
 ```
 
-Add the `httpx` adapter you use in place of `stdx`, and `github.com/go-sphere/telegram-bot@latest` in a Telegram project.
+`stdx` keeps its import path, but it is no longer a module of its own. A `go.mod` that requires both `httpx` v0.1.0 and the old `httpx/stdx` fails to build with `ambiguous import`. Add `github.com/go-sphere/telegram-bot@latest` in a Telegram project.
 
 This section starts from `sphere` v0.0.8 and `httpx` v0.0.7. The complete lists are the v0.1.0 sections of each `CHANGELOG.md`, and `sphere/compat/behavior-changes.md`. A project that is close to an official template and runs everything through `boot.Run` usually only needs the version bump.
 
 ### What no longer compiles
 
-Modules whose API is not settled moved to [`github.com/go-sphere/x`](https://github.com/go-sphere/x). It has no tags: `go get github.com/go-sphere/x@latest` records a commit.
+Modules whose API is not settled, or which are not actively maintained, moved to [`github.com/go-sphere/x`](https://github.com/go-sphere/x). Each directory there is a module of its own, without tags: `go get github.com/go-sphere/x/mq@latest` records a commit.
 
 | Before | After |
 | --- | --- |
@@ -36,11 +37,14 @@ Modules whose API is not settled moved to [`github.com/go-sphere/x`](https://git
 | `sphere/server/service/reverseproxy` | `x/reverseproxy` |
 | `sphere/utils/exp/captcha` | `x/captcha`; `SendCode` takes a `context.Context` first |
 | `task.Manager`, `task.NewManager` in `sphere/core/task` | `taskmanager.Manager`, `taskmanager.NewManager` in `x/taskmanager` |
+| `httpx/ginx`, `httpx/echox`, `httpx/fiberx`, `httpx/hertzx` | `x/ginx`, `x/echox`, `x/fiberx`, `x/hertzx`. They are not actively maintained; `httpx/stdx` is the supported adapter. Drop the old modules from `go.mod` as you do `httpx/stdx` |
 
 | Change | What to write instead |
 | --- | --- |
 | The builder of `cache.GetEx`, `GetObjectEx` and `GetJsonEx` takes a context. | `func(ctx context.Context) (T, error)`. Use this `ctx` in place of the captured one. With `WithSingleflight` it has no deadline, so set a timeout if the work can hang. |
 | `memory.Cache.SetAllowAsyncWrites` is removed, and `memory.NewMemoryCacheWithRistretto` loses its last parameter. | Drop the call and the argument; writes are always applied before they return. |
+| `stdx.New` returns `*stdx.Engine`, which is an `http.Handler`, instead of `httpx.Engine`. | Drop assertions such as `engine.(http.Handler)`. A variable that also holds another engine needs its type: `var engine httpx.Engine = stdx.New()`. |
+| `MiddlewareChain.ComposeOwn` in `httpx` is removed. | Only custom adapters use it: `httpx.NewMiddlewareFallback`, or `httpx.ComposeMiddleware(h, chain.Own())`. |
 | `task.WithCleanupTimeout` is removed. | `boot.WithShutdownTimeout`, or the context you pass to `Group.Stop`. |
 | `core/task/multierr` and `core/task/scripttask` are removed. | `errors.Join`, and `tasktest.Fake`. |
 
@@ -50,6 +54,8 @@ Check these by hand:
 
 | Change | Who is affected, and what to do |
 | --- | --- |
+| A route that uses one parameter name twice, such as `/orgs/:id/users/:id`, panics when it is registered, also when a group prefix holds the first. `Param` and `BindURI` used to read different values. | A panic at startup names the route: rename one of the two, in the proto path as well. |
+| `stdx` serves TLS when the server given to `WithServer` has a `TLSConfig`. It used to ignore it and answer plain HTTP. | Servers that set one: it has to hold the certificate, or `Start` returns an error. |
 | `ginx` and `hertzx`: `ClientIP` ignores `X-Forwarded-For` and `X-Real-IP` until `WithTrustedProxies` is set, as on the other adapters. | Services behind a reverse proxy. Pass `WithTrustedProxies` with the proxy's address, or every request reports the proxy and shares one rate limit. |
 | `confstore`: `provider.NewExpandEnv` expands only `${NAME}` and fails when the variable is not set. | Configs that write `$NAME`: use `${NAME}`. An unset variable used to become an empty string. `$` in passwords and bcrypt hashes is now left alone. |
 | `boot.WithShutdownTimeout` defaults to 10 seconds instead of 30, and a longer value is no longer capped at 30. | Services that did not set it and need longer to drain. The before-stop hooks and `Stop` each get this long. |
