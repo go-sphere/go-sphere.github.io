@@ -4,11 +4,11 @@ editURL: https://github.com/go-sphere/skills/edit/master/README.md
 lastmod: 2026-12-26T16:11:02+08:00
 title: "go-sphere skills"
 linkTitle: skills
-weight: 123
+weight: 125
 menus:
   main:
     parent: agent-skills
-    weight: 23
+    weight: 25
 ---
 
 Agent skills for the go-sphere ecosystem: requirement and spec writing, go-sphere

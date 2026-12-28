@@ -4,11 +4,11 @@ editURL: https://github.com/go-sphere/weixin-api/edit/master/README.md
 lastmod: 2026-12-26T16:11:05+08:00
 title: "weixin-api"
 linkTitle: weixin-api
-weight: 109
+weight: 110
 menus:
   main:
     parent: libraries
-    weight: 9
+    weight: 10
 ---
 
 A typed, idiomatic Go client suite for the WeChat **server APIs**. Each WeChat

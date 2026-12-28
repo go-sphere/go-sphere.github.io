@@ -4,11 +4,11 @@ editURL: https://github.com/go-sphere/protoc-gen-sphere-errors/edit/master/READM
 lastmod: 2026-12-26T16:11:01+08:00
 title: "protoc-gen-sphere-errors"
 linkTitle: protoc-gen-sphere-errors
-weight: 114
+weight: 115
 menus:
   main:
     parent: toolchains
-    weight: 14
+    weight: 15
 ---
 
 `protoc-gen-sphere-errors` is a protoc plugin that generates error handling code from `.proto` files. It is designed to inspect enum definitions within your protobuf files and automatically generate corresponding error handling code based on the sphere errors framework. This plugin creates Go code that provides structured error handling with HTTP status codes, error codes, and customizable messages.

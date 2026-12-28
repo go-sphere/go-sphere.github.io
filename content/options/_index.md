@@ -4,11 +4,11 @@ editURL: https://github.com/go-sphere/options/edit/master/README.md
 lastmod: 2026-12-26T16:11:00+08:00
 title: "options proto"
 linkTitle: options
-weight: 117
+weight: 118
 menus:
   main:
     parent: toolchains
-    weight: 17
+    weight: 18
 ---
 
 This is a proto file that defines extra options for RPC methods. It provides method-level option extensions for protobuf services to support custom metadata and routing configurations in Go applications.

@@ -40,12 +40,13 @@ type repo struct {
 }
 
 // repos is in the order of the menus. The private repository workspace must not
-// be added. protent and sphere-orm-layout follow once they are published.
+// be added.
 var repos = []repo{
 	{name: "sphere", menu: "libraries"},
 	{name: "httpx", menu: "libraries"},
 	{name: "confstore", menu: "libraries"},
 	{name: "jsoncompressor", menu: "libraries"},
+	{name: "protent", menu: "libraries"},
 	{name: "x", menu: "libraries"},
 	{name: "entc-extensions", menu: "libraries", pages: []string{"entproto/README.md", "entconv/README.md", "entcrud/README.md"}},
 	{name: "telegram-bot", menu: "libraries"},
@@ -65,6 +66,7 @@ var repos = []repo{
 	{name: "sphere-layout", menu: "layouts"},
 	{name: "sphere-simple-layout", menu: "layouts"},
 	{name: "sphere-telegram-layout", menu: "layouts"},
+	{name: "sphere-orm-layout", menu: "layouts"},
 	{name: "sphere-admin", menu: "layouts"},
 
 	{name: "skills", menu: "agent-skills", skip: "docs/archive"},

@@ -4,11 +4,11 @@ editURL: https://github.com/go-sphere/sphere-simple-layout/edit/master/README.md
 lastmod: 2026-12-27T23:22:32+08:00
 title: "Sphere Simple Layout"
 linkTitle: sphere-simple-layout
-weight: 120
+weight: 121
 menus:
   main:
     parent: layouts
-    weight: 20
+    weight: 21
 ---
 
 `sphere-simple-layout` is the smallest official Sphere project template. It

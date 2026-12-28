@@ -4,11 +4,11 @@ editURL: https://github.com/go-sphere/image-skills/edit/master/README.md
 lastmod: 2026-12-26T16:10:59+08:00
 title: "Image Skills"
 linkTitle: image-skills
-weight: 125
+weight: 127
 menus:
   main:
     parent: agent-skills
-    weight: 25
+    weight: 27
 ---
 
 Skills that let AI coding assistants which cannot draw, such as Claude, make the art for the apps, websites, and games they build. When a project is missing art, the assistant picks a model, writes the prompt, generates the image, and saves the finished file where the code expects it.

@@ -4,11 +4,11 @@ editURL: https://github.com/go-sphere/hugo-theme-sphere/edit/master/README.md
 lastmod: 2026-12-26T16:02:30+08:00
 title: "hugo-theme-sphere"
 linkTitle: hugo-theme-sphere
-weight: 118
+weight: 119
 menus:
   main:
     parent: toolchains
-    weight: 18
+    weight: 19
 ---
 
 The [Hugo](https://gohugo.io) theme for the documentation of go-sphere. It has the

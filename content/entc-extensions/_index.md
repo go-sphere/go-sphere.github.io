@@ -4,11 +4,11 @@ editURL: https://github.com/go-sphere/entc-extensions/edit/master/README.md
 lastmod: 2026-12-26T16:10:57+08:00
 title: "entc-extensions"
 linkTitle: entc-extensions
-weight: 106
+weight: 107
 menus:
   main:
     parent: libraries
-    weight: 6
+    weight: 7
 ---
 
 Utilities that streamline using [ent](https://entgo.io) with protobuf. The generators are packages of one Go module:

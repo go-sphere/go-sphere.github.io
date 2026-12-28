@@ -4,11 +4,11 @@ editURL: https://github.com/go-sphere/protoc-gen-sphere/edit/master/README.md
 lastmod: 2026-12-28T10:04:49+08:00
 title: "protoc-gen-sphere"
 linkTitle: protoc-gen-sphere
-weight: 112
+weight: 113
 menus:
   main:
     parent: toolchains
-    weight: 12
+    weight: 13
 ---
 
 `protoc-gen-sphere` is a protoc plugin that generates HTTP server code from `.proto` files. It is designed to inspect

@@ -4,11 +4,11 @@ editURL: https://github.com/go-sphere/telegram-bot/edit/master/README.md
 lastmod: 2026-12-26T16:11:04+08:00
 title: "telegram-bot"
 linkTitle: telegram-bot
-weight: 107
+weight: 108
 menus:
   main:
     parent: libraries
-    weight: 7
+    weight: 8
 ---
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/go-sphere/telegram-bot.svg)](https://pkg.go.dev/github.com/go-sphere/telegram-bot)

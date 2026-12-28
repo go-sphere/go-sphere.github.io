@@ -4,11 +4,11 @@ editURL: https://github.com/go-sphere/wecom-aibot-go-sdk/edit/master/README.md
 lastmod: 2026-12-26T16:11:04+08:00
 title: "wecom-aibot-go-sdk"
 linkTitle: wecom-aibot-go-sdk
-weight: 108
+weight: 109
 menus:
   main:
     parent: libraries
-    weight: 8
+    weight: 9
 ---
 
 企业微信智能机器人 Go SDK —— 基于 WebSocket 长连接通道，提供消息收发、流式回复、模板卡片、事件回调、文件下载解密等核心能力。

@@ -4,11 +4,11 @@ editURL: https://github.com/go-sphere/binding/edit/master/README.md
 lastmod: 2026-12-27T17:44:31+08:00
 title: "binding proto"
 linkTitle: binding
-weight: 115
+weight: 116
 menus:
   main:
     parent: toolchains
-    weight: 15
+    weight: 16
 ---
 
 This is a proto file that defines the Sphere binding framework for HTTP request binding annotations. It provides extensions for protobuf messages to support automatic generation of Go struct tags for HTTP request binding in Go applications.

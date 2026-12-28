@@ -4,11 +4,11 @@ editURL: https://github.com/go-sphere/sphere-admin/edit/master/README.md
 lastmod: 2026-12-26T16:11:03+08:00
 title: "Sphere Admin"
 linkTitle: sphere-admin
-weight: 122
+weight: 124
 menus:
   main:
     parent: layouts
-    weight: 22
+    weight: 24
 ---
 
 A small admin dashboard template for projects created from

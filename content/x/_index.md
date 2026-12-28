@@ -4,11 +4,11 @@ editURL: https://github.com/go-sphere/x/edit/master/README.md
 lastmod: 2026-12-27T16:55:33+08:00
 title: "go-sphere/x"
 linkTitle: x
-weight: 105
+weight: 106
 menus:
   main:
     parent: libraries
-    weight: 5
+    weight: 6
 ---
 
 Supplementary modules for [sphere](https://github.com/go-sphere/sphere) and

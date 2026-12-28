@@ -4,11 +4,11 @@ editURL: https://github.com/go-sphere/expo-skills/edit/master/README.md
 lastmod: 2026-12-26T16:10:58+08:00
 title: "expo-skills"
 linkTitle: expo-skills
-weight: 124
+weight: 126
 menus:
   main:
     parent: agent-skills
-    weight: 24
+    weight: 26
 ---
 
 **A development-flow layer for building Expo apps with AI coding agents.** Nine small skills and a

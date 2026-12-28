@@ -4,11 +4,11 @@ editURL: https://github.com/go-sphere/errors/edit/master/README.md
 lastmod: 2026-12-26T16:10:57+08:00
 title: "errors proto"
 linkTitle: errors
-weight: 116
+weight: 117
 menus:
   main:
     parent: toolchains
-    weight: 16
+    weight: 17
 ---
 
 This is a proto file that defines the sphere errors framework with status codes and messages. It provides extensions for protobuf enums to support structured error handling in Go applications.
