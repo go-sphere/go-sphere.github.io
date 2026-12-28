@@ -65,11 +65,11 @@ The plugin supports the following binding locations through the `sphere.binding.
 - `BINDING_LOCATION_JSON`: Fields bound to JSON request body (default behavior)
 - `BINDING_LOCATION_QUERY`: Fields bound to query parameters (adds `query` tag, removes `json` tag)
 - `BINDING_LOCATION_URI`: Fields bound to URI path parameters (adds `uri` tag, removes `json` tag)
-- `BINDING_LOCATION_HEADER`: Fields bound to HTTP headers (adds `header` tag, removes `json` tag)
+- `BINDING_LOCATION_HEADER`: Fields bound to HTTP headers (adds `header` tag, removes `json` tag). The header is the field name with hyphens for underscores: `auth_token` binds `auth-token`. To choose another name, set the tag with `(sphere.binding.tags)`
 - `BINDING_LOCATION_FORM`: Fields bound to form data (adds `form` tag, removes `json` tag)
 - `BINDING_LOCATION_UNSPECIFIED`: Not set explicitly; the field inherits the message-level `default_location`
 
-`QUERY`, `URI`, and `HEADER` accept only proto scalar and `enum` fields (`repeated` scalar/`enum` on `QUERY`/`HEADER`). Annotating a `map`, `bytes`, or any `message` field — including `Timestamp`, `Duration`, and `wrapperspb.*Value` — with one of these locations fails generation unless bound to `JSON`. `JSON` accepts any type. `FORM` accepts `bytes` as well as scalars and enums, but no `map` or `message` field; an uploaded file is read with `ctx.FormFile`, not from the field (note `protoc-gen-sphere` rejects `FORM` on `GET`, `HEAD`, `DELETE`, and `OPTIONS`).
+`QUERY`, `URI`, and `HEADER` accept only proto scalar and `enum` fields (`repeated` scalar/`enum` on `QUERY`/`HEADER`). Annotating a `map`, `bytes`, or any `message` field — including `Timestamp`, `Duration`, and `wrapperspb.*Value` — with one of these locations fails generation unless bound to `JSON`. `JSON` accepts any type. `FORM` accepts `bytes` as well as scalars and enums, but no `map` or repeated `message` field. A singular `message` field bound to `FORM` gets no `form` tag: a [`field_binder`](https://go-sphere.github.io/protoc-gen-sphere/#field-binders-and-file-uploads) of `protoc-gen-sphere` reads it, for example from an uploaded file (note `protoc-gen-sphere` rejects `FORM` on `GET`, `HEAD`, `DELETE`, and `OPTIONS`).
 
 ## Proto Definition Example
 
@@ -144,7 +144,7 @@ type RunTestRequest struct {
     PathTest1  string  `protobuf:"bytes,1,opt,name=path_test1,json=pathTest1,proto3" json:"-" uri:"path_test1"`
     FieldTest1 string  `protobuf:"bytes,2,opt,name=field_test1,json=fieldTest1,proto3" json:"field_test1"`
     QueryTest1 string  `protobuf:"bytes,3,opt,name=query_test1,json=queryTest1,proto3" json:"-" query:"query_test1"`
-    AuthToken  string  `protobuf:"bytes,8,opt,name=auth_token,json=authToken,proto3" json:"-" header:"auth_token"`
+    AuthToken  string  `protobuf:"bytes,8,opt,name=auth_token,json=authToken,proto3" json:"-" header:"auth-token"`
     Ids        []int32 `protobuf:"varint,9,rep,packed,name=ids,proto3" json:"-" query:"ids" custom:"ids"`
 }
 

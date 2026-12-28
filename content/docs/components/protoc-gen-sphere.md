@@ -29,8 +29,9 @@ Type flags use the `import/path;Identifier` format.
 | `server_handler_func` | Wrapper that adapts the generated handler to the response model; must support generics | `github.com/go-sphere/sphere/server/httpz;WithJson` |
 | `stream_handler_func` | Wrapper for server-streaming SSE handlers; must support generics | `github.com/go-sphere/sphere/server/httpz;WithSSE` |
 | `stream_type` | Generic stream type returned by the streaming prepare phase | `github.com/go-sphere/sphere/server/httpz;SSEStream` |
+| `field_binder` | Function that reads the `FORM` fields of a message type, as `message.FullName=import/path;Func[=swagger-type]`; repeatable. See [Field Binders and File Uploads](https://go-sphere.github.io/protoc-gen-sphere/#field-binders-and-file-uploads) | none |
 
-Request binding no longer uses standalone `parse_*_func` flags. Binding is performed through methods on the configured `context_type` (`BindJSON` / `BindQuery` / `BindURI` / `BindHeader` / `BindForm`). Customize binding by changing `context_type`.
+Request binding no longer uses standalone `parse_*_func` flags. Binding is performed through methods on the configured `context_type` (`BindJSON` / `BindQuery` / `BindURI` / `BindHeader` / `BindForm`). Customize binding by changing `context_type`, or with a `field_binder` for the `FORM` fields of a message type.
 
 Buf Example
 ```yaml
@@ -59,7 +60,9 @@ Notes
 - Client-streaming and bidirectional methods are skipped with a warning. On a server stream, `response_body` is ignored because each event carries the whole reply message.
 - GET, HEAD, DELETE, and OPTIONS never emit `BindJSON` and disallow `BINDING_LOCATION_FORM`. If a proto still declares `body` on those methods, the plugin warns (or fails with `fail_on_warn`) and generates the handler without a body bind.
 - Custom verbs: a `:verb` suffix on the last path segment (e.g. `post: "/v1/reports:generate"`) stays a literal part of the route; only a segment-leading `:` is treated as a path parameter.
-- `QUERY`, `URI`, and `HEADER` accept only proto scalar and `enum` fields (`repeated` scalar/`enum` on `QUERY`/`HEADER`). A `map`, `bytes`, or any `message` field — including `Timestamp`, `Duration`, and `wrapperspb.*Value` — fails generation unless bound to `JSON`. `FORM` accepts `bytes` as well as scalars and enums; an uploaded file is read with `ctx.FormFile`, not from the field.
+- `QUERY`, `URI`, and `HEADER` accept only proto scalar and `enum` fields (`repeated` scalar/`enum` on `QUERY`/`HEADER`). A `map`, `bytes`, or any `message` field — including `Timestamp`, `Duration`, and `wrapperspb.*Value` — fails generation unless bound to `JSON`. `FORM` accepts `bytes` as well as scalars and enums, and a singular `message` field that has a `field_binder`. A `bytes` field takes the text of a form value, not an uploaded file.
+- To take an uploaded file, declare a message for it and a function that reads it, and name both in a `field_binder`: see [Field Binders and File Uploads](https://go-sphere.github.io/protoc-gen-sphere/#field-binders-and-file-uploads). `sphere-layout` has both, as `upload.v1.File` and `internal/pkg/formfile`.
+- A `HEADER` parameter is documented by its name with hyphens for underscores, as `protoc-gen-sphere-binding` binds it.
 - A real `oneof` anywhere in an HTTP request message (directly or in a nested message) fails generation; use proto3 `optional` fields instead.
 - Proto3 `optional` fields are documented as `required=false` in Swagger unless `(buf.validate.field).required = true` overrides it.
 - Pair with [`protoc-gen-sphere-binding`](https://github.com/go-sphere/protoc-gen-sphere-binding) to inject binding tags into generated structs.

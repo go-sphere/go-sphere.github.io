@@ -67,6 +67,7 @@ Check these by hand:
 | `logbuffer` cuts a message or value at 8 KiB, and the zapx console prints a line break in a message as `\n`. | Multi-line messages on the console are one line. The JSON file is unchanged and complete. |
 | `ratelimiter.NewRateLimiterByClientIP` counts an IPv6 /64 as one client. | Users who share a /64 share the limit. Use `ratelimiter.NewRateLimiter` for another key. |
 | `auth.NewAuthMiddleware` keeps the status of a parser or loader error (500, 403, 429). | Clients or tests that expect 401 for all of them. |
+| A field bound to `HEADER` reads the header with hyphens for underscores: `auth_token` binds `auth-token`, no longer `auth_token`. | Clients that send the old name. Rename the header, or keep it with `(sphere.binding.tags) = "header:\"auth_token\""` on the field. Upgrade `protoc-gen-sphere` and `protoc-gen-sphere-binding` together. |
 | Failed uploads caused by the client (a broken body, an invalid file name) answer 400 instead of 500. `FormFile` and `MultipartForm` errors do too. | Alerts and tests on those statuses. |
 | `fileserver.NewCDNAdapter` checks `PutBase` like `GetBase`: an absolute http(s) URL, or a path such as `/files`. | A base such as `files`, without the leading slash, or one with a query. |
 | `ExtractKeyFromURL` strips a path base, so `/files/a.png` gives `a.png`. Up to v0.0.7 it gave `files/a.png`. | Projects with a base such as `/files`: look for stored keys that begin with the base path. |
@@ -79,7 +80,7 @@ Check these by hand:
 | Error responses are always labelled `application/json`. | Custom engine error handlers should set the `Content-Type` before they render, as `httpz.AbortWithJsonError` does. |
 | `jsoncompressor`: types with a text form (`uuid.UUID`, `net.IP`, `netip.Addr`) are encoded as strings. | Stored payloads with such fields no longer decode. For `telegram-bot` that includes the callback data of buttons sent before the upgrade. |
 
-New, and opt-in: `httpz.WithErrorPolicy`, `httpz.WithStreamShutdown` (an open SSE stream no longer holds up a shutdown, see [Server Streaming](/docs/guides/server-streaming#operations-and-testing)), `boot.RunContext`, `server/middleware/deadline`, `logger.WithoutQuery` and `logger.WithQueryKeys`, `httpx.ServeContent`, and `Range` downloads in `storage/fileserver`.
+New, and opt-in: `httpz.WithErrorPolicy`, `httpz.WithStreamShutdown` (an open SSE stream no longer holds up a shutdown, see [Server Streaming](/docs/guides/server-streaming#operations-and-testing)), `boot.RunContext`, `server/middleware/deadline`, `logger.WithoutQuery` and `logger.WithQueryKeys`, `httpx.ServeContent`, `Range` downloads in `storage/fileserver`, and [`field_binder`](https://go-sphere.github.io/protoc-gen-sphere/#field-binders-and-file-uploads) of `protoc-gen-sphere`, with which a request takes an uploaded file.
 
 ### A Stop that waits for Start's context
 
