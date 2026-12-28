@@ -66,5 +66,5 @@ Notes
 - A real `oneof` anywhere in an HTTP request message (directly or in a nested message) fails generation; use proto3 `optional` fields instead.
 - Proto3 `optional` fields are documented as `required=false` in Swagger unless `(buf.validate.field).required = true` overrides it.
 - Pair with [`protoc-gen-sphere-binding`](https://github.com/go-sphere/protoc-gen-sphere-binding) to inject binding tags into generated structs.
-- Official templates run on `httpx/stdx`, the plain net/http adapter; Gin, Fiber, Echo, and Hertz adapters are also available. Changing `router_type` / `context_type` is how you retarget the generated code.
+- Official templates run on `httpx/stdx`, the plain net/http adapter; adapters for Gin, Fiber, Echo, and Hertz are in [`x`](https://github.com/go-sphere/x), without maintenance promises. Changing `router_type` / `context_type` is how you retarget the generated code.
 - See [Server Streaming](/docs/guides/server-streaming) for the generated contract, wire format, and lifecycle rules.

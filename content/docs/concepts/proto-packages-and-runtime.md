@@ -71,7 +71,7 @@ See [Error Handling Guide](/docs/guides/error-handling) for implementation detai
 
 Sphere's HTTP runtime is split in two:
 
-- [`httpx`](https://github.com/go-sphere/httpx) — router/context/handler interfaces, a `stdx` (net/http) engine, plus adapters for Gin, Fiber, Echo, and Hertz
+- [`httpx`](https://github.com/go-sphere/httpx) — router/context/handler interfaces, and `stdx`, the engine over net/http; adapters for Gin, Fiber, Echo, and Hertz are in [`x`](https://github.com/go-sphere/x), without maintenance promises
 - `server/httpz` — JSON envelopes plus `WithJson`, `WithSSE`, and `AbortWithJsonError` on top of `httpx`
 
 Official templates use the `stdx` adapter over plain `net/http` as the default engine, but generated code talks to `httpx`, not to a framework context type.
@@ -129,7 +129,7 @@ func _UserService_GetUser0_HTTP_Handler(srv UserServiceHTTPServer) httpx.Handler
 
 ### Extensibility
 
-- **Custom Router Types**: swap the default net/http engine for Gin, Fiber, Echo, or Hertz via `httpx` adapters and [`protoc-gen-sphere`](https://github.com/go-sphere/protoc-gen-sphere) `router_type` / `context_type` flags
+- **Custom Router Types**: run on another framework with an `httpx` adapter, such as the unmaintained ones in [`x`](https://github.com/go-sphere/x), or generate for other types with the [`protoc-gen-sphere`](https://github.com/go-sphere/protoc-gen-sphere) `router_type` / `context_type` flags
 - **Response Envelope**: override `data_resp_type` / `error_resp_type` / `server_handler_func`
 - **Streaming Wrapper**: override `stream_handler_func` / `stream_type` for generated server streams
 - **Error Parser**: `httpz.SetDefaultErrorParser` to merge validation or domain-specific errors; `httpz.WithErrorPolicy` sets it per engine or route group

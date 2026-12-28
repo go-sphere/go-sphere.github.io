@@ -23,7 +23,7 @@ go mod tidy
 
 `stdx` keeps its import path, but it is no longer a module of its own. A `go.mod` that requires both `httpx` v0.1.0 and the old `httpx/stdx` fails to build with `ambiguous import`. Add `github.com/go-sphere/telegram-bot@latest` in a Telegram project.
 
-This section starts from `sphere` v0.0.8 and `httpx` v0.0.7. The complete lists are the v0.1.0 sections of each `CHANGELOG.md`, and `sphere/compat/behavior-changes.md`. A project that is close to an official template and runs everything through `boot.Run` usually only needs the version bump.
+This section starts from `sphere` v0.0.8 and `httpx` v0.0.7. The complete lists are the v0.1.0 sections of each `CHANGELOG.md`, and `sphere/compat/behavior-changes.md`. A project that is close to an official template and runs everything through `boot.Run` usually only needs the version bump. That bump does not include what was fixed in the templates: see [Fixes to Port by Hand](/docs/guides/template-fixes).
 
 ### What no longer compiles
 
@@ -243,7 +243,7 @@ New in v0.0.6, not migration work: eager-commit SSE streams (`httpz.WithSSEEager
 
 ## Templates and stdx
 
-Official templates (`sphere-layout`, `sphere-simple-layout`, `sphere-bun-layout`, `sphere-telegram-layout`) already apply every change above — including `idgenerator.InitFromEnv`, the `httpz.ParseError` fallback and the engine-level body cap. Existing projects created from older templates still need this page. A template registers its engine like this:
+Official templates (`sphere-layout`, `sphere-simple-layout`, `sphere-orm-layout`, `sphere-telegram-layout`) already apply every change above — including `idgenerator.InitFromEnv`, the `httpz.ParseError` fallback and the engine-level body cap. Existing projects created from older templates still need this page. A template registers its engine like this:
 
 ```go
 engine := stdx.New(

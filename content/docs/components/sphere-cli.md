@@ -77,7 +77,7 @@ sphere-cli create --name <project-name> [--module <go-module-name>] [--layout <l
 - `--no-git`: Skip git repository initialization and the initial commit.
 - `--no-deps`: Skip dependency installation (`make init` + `go mod tidy`).
 
-Official layout names are `standard` (the default), `simple`, `bun`, and
+Official layout names are `standard` (the default), `simple`, `orm`, and
 `telegram`. Official and custom Git-backed layouts define `source`, `ref`, and
 `mod`; legacy custom ZIP definitions using `uri`, `mod`, and `path` remain
 compatible but cannot record an exact synchronization baseline.
@@ -96,11 +96,10 @@ This command creates a new project directory with the [`sphere-layout`](https://
 - Example configurations
 - `.sphere/layout.lock.json` with the source repository, configured ref, and exact commit SHA
 
-After creation, initialize and run the project through `make`:
+`create` has already run `make init`, so the project is ready to start:
 
 ```shell
 cd myproject
-make init
 make run
 ```
 
@@ -159,7 +158,7 @@ The generated proto references `entpb.<Entity>` messages, so the entity must alr
 
 **Example:**
 ```shell
-sphere-cli service proto --name UserService --package api.v1
+sphere-cli service proto --name note --out proto/dash/v1/note.proto
 ```
 
 #### `service golang`
@@ -174,15 +173,17 @@ sphere-cli service golang [--name <service-name>] [--package <package-name>] [--
 **Flags:**
 - `--name string`: Required in scripted mode. The name of the service.
 - `--package string`: The package name for the generated Go code (default: `dash.v1`).
-- `--mod string`: The Go module path for the generated code (default: `github.com/go-sphere/sphere-layout`).
+- `--mod string`: The Go module path for the generated code (default: the module in `./go.mod`, otherwise `github.com/go-sphere/sphere-layout`).
 - `--out string`: Write the generated code to this file instead of stdout.
 
 The generated skeleton calls APIs produced by the project's own generators (`entbind.CreateXxx`, `ent.Xxx.Create`, `s.render.Xxx`), so the entity must exist as an Ent schema and `make gen/proto` must have run at least once. Run the command inside the project directory so the name is matched against the real schema types; outside a project, pass multi-word entities in separated form (`key_value_store`).
 
 **Example:**
 ```shell
-sphere-cli service golang --name UserService --package api.v1 --mod github.com/myorg/myproject
+sphere-cli service golang --name note --out internal/service/dash/note.go
 ```
+
+With `--out`, and in the wizard, the command ends by listing what is left to do by hand. [Quick Start](/docs/getting-started/quickstart) shows these steps for a complete entity.
 
 ### `rename`
 
@@ -226,8 +227,7 @@ sphere-cli rename --old github.com/old/path --new github.com/new/path
 If you encounter import errors, ensure all dependencies are properly installed:
 
 ```shell
-make install  # Install required tools
-make init     # Initialize dependencies
+make init     # Download modules, install tools, and generate code
 ```
 
 ### Stale Generated Code

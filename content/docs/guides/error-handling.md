@@ -104,12 +104,12 @@ enum PaymentError {
 - `(sphere.errors.default_status)`: An enum-level option that sets the default HTTP status code for all values. If an error value does not have a specific status, this one will be used.
 - `(sphere.errors.options)`: A value-level option to customize a specific error.
   - `status`: The HTTP status code (e.g., `400`, `404`, `500`).
-  - `reason`: A machine-readable reason code for programmatic error handling.
+  - `reason`: The text `Error()` returns, for logs. It is not in the response: clients tell errors apart by `code`.
   - `message`: A user-facing default error message.
 
 ## Using the Generated Code
 
-After running `buf generate`, the plugin will create a file named `{proto_name}_errors.pb.go` (e.g., `user_errors.pb.go`). This file contains a Go enum and several helper methods that allow you to use it as a standard Go error.
+After running `buf generate`, the plugin will create a file named `{proto_name}.errors.pb.go` (e.g., `user.errors.pb.go`). This file contains a Go enum and several helper methods that allow you to use it as a standard Go error.
 
 ### Generated Methods
 
@@ -133,45 +133,37 @@ package service
 
 import (
     "context"
+    "database/sql"
+    "errors"
     "fmt"
+
     sharedv1 "myproject/api/shared/v1" // Import the generated package
 )
 
 func (s *UserService) GetUser(ctx context.Context, req *GetUserRequest) (*User, error) {
-    if req.Id <= 0 {
-        return nil, sharedv1.UserError_USER_ERROR_INVALID_ID.Join(
-            fmt.Errorf("user ID must be positive, got: %d", req.Id))
-    }
-    
     user, err := s.userRepo.GetByID(ctx, req.Id)
+    if errors.Is(err, sql.ErrNoRows) {
+        return nil, sharedv1.UserError_USER_ERROR_NOT_FOUND.Join(err)
+    }
     if err != nil {
-        if errors.Is(err, sql.ErrNoRows) {
-            return nil, sharedv1.UserError_USER_ERROR_NOT_FOUND.Join(err)
-        }
         return nil, fmt.Errorf("failed to get user: %w", err)
     }
-    
     return user, nil
 }
 
 func (s *UserService) CreateUser(ctx context.Context, req *CreateUserRequest) (*User, error) {
-    if !isValidEmail(req.Email) {
+    if err := checkEmail(req.Email); err != nil {
         return nil, sharedv1.UserError_USER_ERROR_INVALID_EMAIL.JoinWithMessage(
-            fmt.Sprintf("email '%s' is not valid", req.Email), nil)
+            fmt.Sprintf("email '%s' is not valid", req.Email), err)
     }
-    
-    // Check if user already exists
-    existing, _ := s.userRepo.GetByEmail(ctx, req.Email)
-    if existing != nil {
-        return nil, sharedv1.UserError_USER_ERROR_ALREADY_EXISTS.Join(
-            fmt.Errorf("user with email %s already exists", req.Email))
-    }
-    
+
     user, err := s.userRepo.Create(ctx, req)
+    if errors.Is(err, errDuplicateEmail) { // an error of your repository
+        return nil, sharedv1.UserError_USER_ERROR_ALREADY_EXISTS.Join(err)
+    }
     if err != nil {
         return nil, fmt.Errorf("failed to create user: %w", err)
     }
-    
     return user, nil
 }
 ```
@@ -201,7 +193,7 @@ Use `httpz.SetDefaultErrorParser` in the template (see `internal/pkg/render/erro
 ### Enum Value Options
 
 - `status`: HTTP status code (overrides default_status)
-- `reason`: Optional machine-readable reason code
+- `reason`: Optional text that `Error()` returns, for logs; not sent to clients
 - `message`: Human-readable error message for client display
 
 ## Best Practices
@@ -209,7 +201,7 @@ Use `httpz.SetDefaultErrorParser` in the template (see `internal/pkg/render/erro
 1. **Use meaningful error codes**: Choose enum values that clearly indicate the error type
 2. **Set appropriate HTTP status codes**: Use standard HTTP status codes (400, 401, 403, 404, 500, etc.)
 3. **Provide clear messages**: Write user-friendly error messages in the appropriate language
-4. **Use reasons for API consumers**: Include reason strings for programmatic error handling
+4. **Let clients branch on `code`**: The response has the enum value as `code`, so do not renumber values. `reason` stays on the server
 5. **Group related errors**: Keep related errors in the same enum for better organization
 6. **Preserve original errors**: Always use `.Join()` to wrap underlying errors for better debugging
 
@@ -262,8 +254,7 @@ return nil, UserError_USER_ERROR_INVALID_EMAIL.JoinWithMessage(
     fmt.Sprintf("Invalid email format: %s", email), validationErr)
 
 // Multiple errors can be joined
-return nil, UserError_USER_ERROR_VALIDATION_FAILED.Join(
-    emailErr, passwordErr, ageErr)
+return nil, UserError_USER_ERROR_INVALID_EMAIL.Join(syntaxErr, domainErr)
 ```
 
 The generated error types implement `httpx`'s error interfaces so `httpz` can produce consistent JSON responses across every adapter.

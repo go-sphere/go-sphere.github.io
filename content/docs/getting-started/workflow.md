@@ -38,33 +38,35 @@ Sphere projects use the generated Makefile as the day-to-day workflow entrypoint
 
 ## Adding New Features
 
-**For a new entity:**
+**For a new entity** with a CRUD API in the dashboard ([Quick Start](/docs/getting-started/quickstart) shows each step):
+
 ```bash
-# 1. Add Ent schema
-# 2. Regenerate database code
+# 1. Add the Ent schema, with entproto annotations
 make gen/db
 
-# 3. Add proto messages and services
-# 4. Regenerate API code
-make gen/proto
-make gen/docs
+# 2. Write the API
+sphere-cli service proto --name note --out proto/dash/v1/note.proto
 
-# 5. Implement service methods
-# 6. Wire and run
-make gen/wire
+# 3. Add the entity to cmd/tools/gen/entcrud/main.go
+make gen/proto
+
+# 4. Add a render method in internal/pkg/render/entpb.go
+# 5. Write the service
+sphere-cli service golang --name note --out internal/service/dash/note.go
+
+# 6. Add a permission in internal/service/dash/service.go
+# 7. Register the service in internal/server/dash/web.go
+make gen/docs
+make codegen-baseline
+make test
 make run
 ```
 
-**For a new project setup:**
+**For a new project:**
 ```bash
-# 1. Create project
+# create also runs make init, which installs the tools and generates the code
 sphere-cli create --name myproject --module github.com/user/myproject
 cd myproject
-
-# 2. Initialize all dependencies and tools
-make init
-
-# 3. Start development
 make run
 ```
 
@@ -72,11 +74,12 @@ make run
 ```bash
 # 1. Update .proto files
 # 2. Regenerate
-make gen/proto
-make gen/docs
+make gen/docs           # runs gen/proto first
+make codegen-baseline
 
 # 3. Update service implementations
 # 4. Test
+make test
 make run
 ```
 

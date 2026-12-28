@@ -17,4 +17,5 @@ Hands-on topics and best practices.
   {{< card link="logging" title="Logging" icon="file-text" >}}
   {{< card link="infrastructure" title="Cache, Storage, Boot" icon="layers" >}}
   {{< card link="upgrading" title="Upgrading" icon="rocket" >}}
+  {{< card link="template-fixes" title="Fixes to Port by Hand" icon="pencil" >}}
 {{< /cards >}}

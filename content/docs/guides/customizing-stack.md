@@ -9,7 +9,7 @@ Sphere templates ship with a complete default stack, but the framework is not de
 
 ### HTTP Router
 
-The default generated HTTP code targets `httpx`. Official templates wrap plain net/http through `stdx`; Gin, Fiber, Echo, and Hertz adapters are also available. When replacing the router, preserve:
+The default generated HTTP code targets `httpx`. Official templates wrap plain net/http through `stdx`, the only supported adapter. Adapters for Gin, Fiber, Echo, and Hertz are in [`x`](https://github.com/go-sphere/x), without maintenance promises. When replacing the router, preserve:
 
 - generated service interfaces;
 - request binding semantics from `sphere.binding`;
@@ -18,7 +18,7 @@ The default generated HTTP code targets `httpx`. Official templates wrap plain n
 
 ### Persistence Layer
 
-The default layout uses Ent. Other templates can use Bun or a different persistence layer.
+The default layout uses Ent. `sphere-orm-layout` uses [protent](https://github.com/go-sphere/protent), whose tables are proto messages.
 
 When replacing persistence, update:
 

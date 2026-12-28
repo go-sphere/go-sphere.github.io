@@ -1,0 +1,6 @@
+{
+  "name": "orm",
+  "source": "https://github.com/go-sphere/sphere-orm-layout.git",
+  "ref": "master",
+  "mod": "github.com/go-sphere/sphere-orm-layout"
+}
