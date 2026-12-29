@@ -243,6 +243,16 @@ net/http middleware do not work this way:
 - One that needs the context of another router, such as chi's `CleanPath` and
   `GetHead`, which panic without chi's.
 
+Two more things to know before you mount one that looks at the response:
+
+- An error returned by the chain is rendered after the middleware has returned. An
+  access log written for net/http records no status and no bytes for it, and
+  compression leaves its body alone. A handler that renders its own errors is not
+  affected.
+- Compression has to leave partial responses alone. chi's `Compress` does not: a
+  `Range` request for a file gets a `206` whose `Content-Range` does not describe
+  the compressed body. Mount it on routes that do not serve files.
+
 ## Router Feature Detection
 
 `httpx` exposes optional router capability detection through the

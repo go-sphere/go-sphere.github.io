@@ -32,7 +32,7 @@ Pass `public` or `private` to the generated `Register*HTTPServer` functions. A r
 
 The middleware returns an error, which the engine's error handler renders. Install `stdx.WithErrorHandler(httpz.AbortWithJsonError)`, as the templates do, to get the usual JSON envelope.
 
-To let anonymous requests through and only recognise a caller who has a token, add `auth.WithAbortOnError(false)`.
+To let anonymous requests through and only recognise a caller who has a token, add `auth.WithAbortOnError(false)`. A caller whose token cannot be checked because of a server failure is a guest too; the access log then has the reason as `auth_error`.
 
 ## Read the caller
 
