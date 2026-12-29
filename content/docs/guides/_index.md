@@ -14,6 +14,7 @@ Hands-on topics and best practices.
   {{< card link="customizing-stack" title="Customizing the Stack" icon="sliders-horizontal" >}}
   {{< card link="error-handling" title="Error Handling" icon="braces" >}}
   {{< card link="authentication" title="Authentication" icon="lock" >}}
+  {{< card link="oauth-sign-in" title="Sign in with GitHub or OIDC" icon="lock" >}}
   {{< card link="logging" title="Logging" icon="file-text" >}}
   {{< card link="infrastructure" title="Cache, Storage, Boot" icon="layers" >}}
   {{< card link="upgrading" title="Upgrading" icon="rocket" >}}

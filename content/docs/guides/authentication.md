@@ -10,6 +10,7 @@ Sphere has the building blocks for token authentication and role permissions. It
 | `sphere/server/auth/jwtauth` | Signs and verifies HMAC JWTs |
 | `sphere/server/middleware/auth` | Reads the token of a request, verifies it, and checks roles |
 | `sphere/server/auth/authorizer` | Reads the authenticated caller from a `context.Context` |
+| `sphere/server/auth/oauth` | Signs users in with GitHub or an OpenID Connect provider |
 | `sphere/server/auth/acl` | In-memory table of which role may use which resource |
 | `sphere/server/middleware/ratelimiter` | Limits login attempts |
 | `sphere/utils/secure` | Hashes and checks passwords |
@@ -166,7 +167,7 @@ parser := authorizer.ParserFunc[int64, jwtauth.RBACClaims[int64]](
 engine.Group("/webhooks", auth.NewAuthMiddleware(parser, auth.WithHeaderLoader("X-API-Key")))
 ```
 
-For OAuth or another identity provider, exchange the provider's token once at login, find or create the local user, and then issue your own token as above.
+To sign users in with GitHub or an OpenID Connect provider, see [Sign in with GitHub or OIDC](/docs/guides/oauth-sign-in). It ends with your own token as above.
 
 ## Related
 
