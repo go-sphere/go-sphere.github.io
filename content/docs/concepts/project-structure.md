@@ -33,7 +33,7 @@ The project structure is designed to:
 ├── cmd                 # Application entry points
 │   ├── app             # Main application
 │   └── tools           # Developer tools (`gen/ent`, `gen/entcrud`, `gen/entmap`, `config`, `docs`)
-├── devops              # DevOps and infrastructure files (e.g., Docker, CI/CD)
+├── devops              # Deployment scripts (systemd, Docker Compose)
 ├── internal            # Private application and library code
 │   ├── biz             # Business logic layer (use cases)
 │   ├── config          # Configuration loading and management
@@ -55,7 +55,7 @@ At a glance, common top-level directories:
 - `cmd/`: Entrypoints and developer tools
 - `internal/`: Private application code (service, biz, data, server)
 - `proto/`: Protobuf contracts
-- `devops/`: CI/CD and infrastructure
+- `devops/`: Deployment scripts
 - `scripts/`: Developer scripts and helpers
 - `swagger/`: Generated OpenAPI assets
 

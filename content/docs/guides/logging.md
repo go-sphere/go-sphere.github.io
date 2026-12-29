@@ -187,7 +187,7 @@ log.Info(fmt.Sprintf("User %s logged in from %s", userID, clientIP))
 
 ## Log Collection
 
-File rotation is configured on `zapx.Config.File`. For development, [Logdy](https://github.com/logdyhq/logdy-core) can tail the file. For production, ship the JSON file with Promtail / Loki or any other collector; Sphere does not own that pipeline.
+File rotation is configured on `zapx.Config.File`. For development, [Logdy](https://github.com/logdyhq/logdy-core) can tail the file. For production, ship the JSON file to Loki or any other collector; Sphere does not own that pipeline. [MariaDB and Loki with Compose](/docs/guides/compose-examples#loki-and-grafana) has an example.
 
 ## In-Memory Log Tail
 

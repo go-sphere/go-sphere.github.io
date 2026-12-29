@@ -47,7 +47,7 @@ The important part is that API documentation can be regenerated from the same so
 
 ### Deployment
 
-Sphere does not own deployment orchestration. Templates can provide Docker targets, Compose files, or deployment scripts, but production deployment should stay in your CI/CD platform, Kubernetes tooling, or infrastructure workflow.
+Sphere does not own deployment orchestration. Templates can provide Docker targets, Compose files, or deployment scripts, but production deployment should stay in your CI/CD platform, Kubernetes tooling, or infrastructure workflow. [MariaDB and Loki with Compose](/docs/guides/compose-examples) has examples for services beside the application.
 
 ## Keep These Contracts Stable
 

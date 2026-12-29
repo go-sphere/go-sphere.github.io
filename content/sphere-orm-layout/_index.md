@@ -30,7 +30,9 @@ limiting the example domain to a minimal JWT-verified admin CRUD demo.
   production use).
 - [Silk](https://github.com/wireinject/silk) (a lightweight drop-in alternative
   to Wire) dependency injection and Swagger/OpenAPI generation.
-- Docker and multi-architecture build targets.
+- Docker and multi-architecture build targets. `make build/docker` does everything
+  in the container; `make build/docker-prebuilt` copies in a binary cross-compiled
+  on the host, which is much faster but uses the generated code as it is.
 
 ## Workflow
 

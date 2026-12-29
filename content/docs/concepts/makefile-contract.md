@@ -37,9 +37,18 @@ All Go repositories provide the dependency, formatting, test, lint, and check ta
 | `make run/swag` | Serve generated Swagger UI when available. |
 | `make build` | Build a binary for the current platform. |
 | `make build/docker` | Build a Docker image when the template provides Docker support. |
+| `make build/docker-prebuilt` | Build a Docker image from a binary cross-compiled on the host, without generating code. |
 | `make clean` | Remove generated artifacts and build outputs. |
 
 Templates can add more targets, but these names should not change without a migration note.
+
+In the official templates, the targets that all of them share are in `scripts/make/*.mk`, and the `Makefile` includes them. Keep targets of your project in the `Makefile`, so that a template update can replace the shared files. To change a default, such as the image name, set the variable above the include lines:
+
+```make
+DOCKER_IMAGE := registry.example.com/my-app:$(shell git rev-parse --short HEAD)
+
+include scripts/make/common.mk
+```
 
 ## Tool Ownership
 

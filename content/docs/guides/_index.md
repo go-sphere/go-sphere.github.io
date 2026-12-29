@@ -17,6 +17,7 @@ Hands-on topics and best practices.
   {{< card link="oauth-sign-in" title="Sign in with GitHub or OIDC" icon="lock" >}}
   {{< card link="logging" title="Logging" icon="file-text" >}}
   {{< card link="infrastructure" title="Cache, Storage, Boot" icon="layers" >}}
+  {{< card link="compose-examples" title="MariaDB and Loki with Compose" icon="database" >}}
   {{< card link="upgrading" title="Upgrading" icon="rocket" >}}
   {{< card link="template-fixes" title="Fixes to Port by Hand" icon="pencil" >}}
 {{< /cards >}}
