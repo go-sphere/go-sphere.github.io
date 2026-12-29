@@ -38,6 +38,7 @@ All Go repositories provide the dependency, formatting, test, lint, and check ta
 | `make build` | Build a binary for the current platform. |
 | `make build/docker` | Build a Docker image when the template provides Docker support. |
 | `make build/docker-prebuilt` | Build a Docker image from a binary cross-compiled on the host, without generating code. |
+| `make build/multi-docker` | Build an image for amd64 and arm64 and push it to `DOCKER_IMAGE`, which has to name a registry or an account. |
 | `make clean` | Remove generated artifacts and build outputs. |
 
 Templates can add more targets, but these names should not change without a migration note.

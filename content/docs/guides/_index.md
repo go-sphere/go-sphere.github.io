@@ -20,4 +20,5 @@ Hands-on topics and best practices.
   {{< card link="compose-examples" title="MariaDB and Loki with Compose" icon="database" >}}
   {{< card link="upgrading" title="Upgrading" icon="rocket" >}}
   {{< card link="template-fixes" title="Fixes to Port by Hand" icon="pencil" >}}
+  {{< card link="template-changes" title="Template Changes" icon="layout-template" >}}
 {{< /cards >}}
